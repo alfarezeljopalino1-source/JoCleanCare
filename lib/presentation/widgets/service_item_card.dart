@@ -56,6 +56,7 @@ class ServiceItemCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -83,12 +84,19 @@ class ServiceItemCard extends StatelessWidget {
                   children: service.inclusionList.take(2).map((inc) {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.check_circle, size: 14, color: AppColors.brandPrimary),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(Icons.check_circle, size: 14, color: AppColors.brandPrimary),
+                        ),
                         const SizedBox(width: 5),
-                        Text(
-                          inc,
-                          style: AppTypography.caption.copyWith(color: AppColors.slate700),
+                        Flexible(
+                          child: Text(
+                            inc,
+                            style: AppTypography.caption.copyWith(color: AppColors.slate700),
+                            softWrap: true,
+                          ),
                         ),
                       ],
                     );

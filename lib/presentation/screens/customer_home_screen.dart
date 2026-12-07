@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/mock_data.dart';
 import '../../models/admin_models.dart';
 import '../../models/customer_models.dart';
 import '../../services/admin_repository.dart';
@@ -13,7 +14,6 @@ import 'customer_auth_screen.dart';
 import 'order_tracking_screen.dart';
 import 'live_chat_screen.dart';
 import 'checkout_payment_screen.dart';
-import 'onboarding_screen.dart';
 import '../../services/booking_service.dart';
 import '../widgets/jogja_aqi_weather_banner.dart';
 import '../widgets/smart_workload_estimator_sheet.dart';
@@ -202,22 +202,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return AdminRepository()
         .services
         .where((s) => s.isActive)
-        .map(
-          (s) => CleaningServiceItem(
+        .map((s) {
+          final preset = MockData.services.where((m) => m.id == s.id).firstOrNull;
+          return CleaningServiceItem(
             id: s.id,
             title: s.title,
             category: s.category,
-            durationLabel: '${s.estimatedHours} Jam',
+            durationLabel: preset?.durationLabel ?? '${s.estimatedHours} Jam',
             basePrice: s.basePrice,
-            shortDesc: '${s.category} • ${s.priceUnit}',
-            inclusionList: [
-              'Layanan ${s.title} standar JoCleanCare',
-              'Tarif transparan ${s.priceUnit}',
-              'Garansi kepuasan layanan 24 jam',
-            ],
-            icon: _iconForService(s),
-          ),
-        )
+            shortDesc: preset?.shortDesc ?? '${s.category} • ${s.priceUnit}',
+            inclusionList: preset?.inclusionList ??
+                [
+                  'Layanan ${s.title} standar JoCleanCare',
+                  'Tarif transparan ${s.priceUnit}',
+                  'Garansi kepuasan layanan 24 jam',
+                ],
+            icon: preset?.icon ?? _iconForService(s),
+          );
+        })
         .toList();
   }
 
@@ -253,13 +255,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       backgroundColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 480),
       builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
+        return Material(
+          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -364,6 +366,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -2412,19 +2415,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Icons.help_outline_rounded,
                   'Pusat Bantuan & FAQ',
                   onTap: _openFaqSupportModal,
-                ),
-                _buildDivider(),
-                _buildProfileMenuItem(
-                  Icons.auto_awesome_outlined,
-                  'Panduan & Intro Aplikasi',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const OnboardingScreen(),
-                      ),
-                    );
-                  },
                 ),
               ],
             ),

@@ -628,16 +628,22 @@ function applyAction(type, payload = {}) {
     }
 
     case 'CREATE_SERVICE': {
-      const id = `srv-${Date.now().toString().slice(-5)}`;
-      state.services.push({
+      const id = payload.id ? String(payload.id).trim() : `srv-${Date.now().toString().slice(-5)}`;
+      const existingIdx = state.services.findIndex((s) => s.id === id);
+      const nextService = {
         id,
         title: String(payload.title || '').trim(),
         category: String(payload.category || 'Umum').trim(),
         basePrice: Number(payload.basePrice) || 50000,
         priceUnit: String(payload.priceUnit || 'per paket').trim(),
         estimatedHours: Number(payload.estimatedHours) || 2.0,
-        isActive: true,
-      });
+        isActive: payload.isActive !== undefined ? Boolean(payload.isActive) : true,
+      };
+      if (existingIdx >= 0) {
+        state.services[existingIdx] = nextService;
+      } else {
+        state.services.push(nextService);
+      }
       addAudit('SERVICE_CREATED', id, `Layanan "${payload.title}" ditambahkan.`);
       persistAndBroadcast();
       return { ok: true, state };

@@ -202,7 +202,9 @@ class OrderTrackingScreen extends StatelessWidget {
                     children: [
                       _buildTimelineItem(
                         title: 'Pesanan Dikonfirmasi',
-                        subtitle: 'Mitra telah ditugaskan dan menyetujui jadwal.',
+                        subtitle: liveBooking.cleaner.id == 'cleaner_default'
+                            ? 'Pembayaran diterima. Menunggu penugasan mitra di area Anda.'
+                            : 'Mitra ${liveBooking.cleaner.name} telah ditugaskan dan menyetujui jadwal.',
                         isDone: currentStepIndex >= 0,
                         isCurrent: currentStepIndex == 0,
                         isLast: false,
@@ -267,6 +269,15 @@ class OrderTrackingScreen extends StatelessWidget {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () {
+                                if (liveBooking.cleaner.id == 'cleaner_default') {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Lencana keamanan SKCK tersedia setelah mitra ditugaskan oleh Admin.'),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                  return;
+                                }
                                 showDialog(
                                   context: context,
                                   builder: (ctx) => CleanerVerificationDialog(cleaner: liveBooking.cleaner),

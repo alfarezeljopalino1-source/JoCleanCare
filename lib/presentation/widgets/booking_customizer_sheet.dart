@@ -70,15 +70,15 @@ class _BookingCustomizerSheetState extends State<BookingCustomizerSheet> {
     final String headerTitle = _customizerConfig['headerTitle'] as String? ?? widget.service.title;
     final String sectionTitle = _customizerConfig['sectionUnitTitle'] as String? ?? 'PILIHAN SPESIFIKASI';
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Column(
+    return Material(
+      color: AppColors.white,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -301,6 +301,7 @@ class _BookingCustomizerSheetState extends State<BookingCustomizerSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

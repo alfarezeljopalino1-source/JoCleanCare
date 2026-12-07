@@ -9,6 +9,10 @@ import '../models/app_user_model.dart';
 import 'admin_repository.dart';
 
 class AuthService {
+  static final AuthService _instance = AuthService._internal();
+  factory AuthService() => _instance;
+  AuthService._internal();
+
   static const String primaryAdminEmail = AppUser.primaryAdminEmail;
 
   static bool isAdminEmail(String? email) => AppUser.isAdminEmail(email);
@@ -49,11 +53,8 @@ class AuthService {
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    clientId: kIsWeb
-        ? '1026641099095-r6g6vk9op5u9hn5etuqf8ur1dj401vkp.apps.googleusercontent.com'
-        : null,
-  );
+  GoogleSignIn? _googleSignInInstance;
+  GoogleSignIn get _googleSignIn => _googleSignInInstance ??= GoogleSignIn();
 
   bool get _isFirebaseReady => Firebase.apps.isNotEmpty;
 
@@ -531,7 +532,8 @@ class AuthService {
     if (!_isFirebaseReady) return;
     await Future.wait([
       _auth.signOut(),
-      _googleSignIn.signOut().catchError((_) => null),
+      if (!kIsWeb && _googleSignInInstance != null)
+        _googleSignInInstance!.signOut().catchError((_) => null),
     ]);
   }
 }
