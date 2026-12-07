@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JoCleanCare • Operation Console & Data Science Hub</title>
+  <!-- Tailwind CSS CDN for instant, zero-dependency rendering -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            joclean: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              300: '#5EEAD4',
+              400: '#2DD4BF',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+              950: '#042F2E',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- React 18 & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar for dark ops console */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-teal-500 selection:text-white min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- DOMAIN TYPES & INITIAL DATA ---
+    const initialCleanersData = [
+      {
+        id: 'cleaner-01',
+        name: 'Rian Prasetyo',
+        role: 'Senior Cleaner Spesialis AC',
+        rating: 4.95,
+        totalJobs: 218,
+        experienceYears: 4,
+        isVerifiedPoliceRecord: true,
+        isHealthCheckPassed: true,
+        avatarInitials: 'RP',
+        phoneNumber: '+62 812-3498-1102',
+        zone: 'Sleman (Depok / Kaliurang)',
+        isOnDuty: true,
+        verificationStatus: 'verified',
+      },
+      {
+        id: 'cleaner-02',
+        name: 'Siti Nurhaliza',
+        role: 'Spesialis Deep Cleaning Rumah',
+        rating: 4.90,
+        totalJobs: 174,
+        experienceYears: 3,
+        isVerifiedPoliceRecord: true,
+        isHealthCheckPassed: true,
+        avatarInitials: 'SN',
+        phoneNumber: '+62 856-7788-9901',
+        zone: 'Kota Yogyakarta (Gondokusuman)',
+        isOnDuty: true,
+        verificationStatus: 'verified',
+      },
+      {
+        id: 'cleaner-03',
+        name: 'Budi Santoso',
+        role: 'Mitra Kebersihan Kantor & Ruko',
+        rating: 4.82,
+        totalJobs: 96,
+        experienceYears: 2,
+        isVerifiedPoliceRecord: true,
+        isHealthCheckPassed: true,
+        avatarInitials: 'BS',
+        phoneNumber: '+62 878-1122-3344',
+        zone: 'Bantul (Kasihan / Sewon)',
+        isOnDuty: false,
+        verificationStatus: 'verified',
+      },
+      {
+        id: 'cleaner-04',
+        name: 'Agus Wijaya',
+        role: 'Spesialis Cuci Kasur & Sofa',
+        rating: 4.88,
+        totalJobs: 142,
+        experienceYears: 3,
+        isVerifiedPoliceRecord: true,
+        isHealthCheckPassed: true,
+        avatarInitials: 'AW',
+        phoneNumber: '+62 813-9988-7766',
+        zone: 'Sleman (Condongcatur)',
+        isOnDuty: true,
+        verificationStatus: 'verified',
+      },
+      {
+        id: 'cleaner-05',
+        name: 'Dewi Lestari',
+        role: 'Mitra Pembersihan Kamar Kost',
+        rating: 5.0,
+        totalJobs: 32,
+        experienceYears: 1,
+        isVerifiedPoliceRecord: true,
+        isHealthCheckPassed: false,
+        avatarInitials: 'DL',
+        phoneNumber: '+62 821-4455-6677',
+        zone: 'Sleman (Pogung / UGM)',
+        isOnDuty: false,
+        verificationStatus: 'pending',
+      },
+      {
+        id: 'cleaner-06',
+        name: 'Hendro Saputro',
+        role: 'Spesialis Sanitasi Toilet',
+        rating: 4.75,
+        totalJobs: 88,
+        experienceYears: 2,
+        isVerifiedPoliceRecord: false,
+        isHealthCheckPassed: true,
+        avatarInitials: 'HS',
+        phoneNumber: '+62 857-3322-1199',
+        zone: 'Kota Yogyakarta (Umbulharjo)',
+        isOnDuty: false,
+        verificationStatus: 'pending',
+      },
+    ];
+
+    const initialBookingsData = [
+      {
+        orderId: 'JCC-2026-8801',
+        customerName: 'Dr. Hendra Gunawan',
+        customerPhone: '+62 812-9988-1234',
+        serviceTitle: 'Hydro Deep Cleaning Rumah',
+        propertyLabel: 'Rumah Tinggal 2 Lantai (180 m²)',
+        scheduleTime: 'Hari ini, 14:00 WIB',
+        address: 'Jl. Kaliurang KM 6.2 No. 45, Kentungan, Sleman',
+        zone: 'Sleman',
+        cleanerId: 'cleaner-01',
+        cleanerName: 'Rian Prasetyo',
+        cleanerAvatar: 'RP',
+        status: 'inProgress',
+        totalPrice: 285000,
+        paymentMethod: 'Xendit QRIS',
+        paymentStatus: 'paid',
+        createdAt: '2026-10-31 13:15 WIB',
+        notes: 'Kamar utama mohon divacuum debu karpet secara detail, ada balita di rumah.',
+      },
+      {
+        orderId: 'JCC-2026-8802',
+        customerName: 'Anindya Putri, S.Farm',
+        customerPhone: '+62 878-3344-5566',
+        serviceTitle: 'Cuci & Service AC Inverter (2 Unit)',
+        propertyLabel: 'Apartemen Taman Melati Unit 902',
+        scheduleTime: 'Hari ini, 15:30 WIB',
+        address: 'Jl. Jembatan Merah No. 8, Pogung, Sleman',
+        zone: 'Sleman',
+        cleanerId: 'cleaner-04',
+        cleanerName: 'Agus Wijaya',
+        cleanerAvatar: 'AW',
+        status: 'onTheWay',
+        totalPrice: 190000,
+        paymentMethod: 'Xendit QRIS',
+        paymentStatus: 'paid',
+        createdAt: '2026-10-31 14:02 WIB',
+        notes: 'AC kamar utama menetes air sejak kemarin sore.',
+      },
+      {
+        orderId: 'JCC-2026-8803',
+        customerName: 'Bima Satria (Kost Eksklusif)',
+        customerPhone: '+62 856-1212-3434',
+        serviceTitle: 'Pembersihan Kamar Kost & Kamar Mandi',
+        propertyLabel: 'Kamar Kost 4x5 meter',
+        scheduleTime: 'Hari ini, 16:00 WIB',
+        address: 'Jl. Colombo Gg. Samirono CT VI/12, Caturtunggal',
+        zone: 'Sleman',
+        cleanerId: 'cleaner-02',
+        cleanerName: 'Siti Nurhaliza',
+        cleanerAvatar: 'SN',
+        status: 'confirmed',
+        totalPrice: 120000,
+        paymentMethod: 'Tunai / Cash',
+        paymentStatus: 'pending',
+        createdAt: '2026-10-31 14:20 WIB',
+        notes: 'Kunci kamar dititipkan ke penjaga kost Pak Yanto.',
+      },
+      {
+        orderId: 'JCC-2026-8799',
+        customerName: 'PT Nusantara Digital Studio',
+        customerPhone: '+62 811-2555-890',
+        serviceTitle: 'Deep Sanitasi Kantor & Studio',
+        propertyLabel: 'Ruko 3 Lantai (250 m²)',
+        scheduleTime: 'Hari ini, 09:00 WIB',
+        address: 'Jl. Gejayan No. 18A, Gondokusuman, Yogyakarta',
+        zone: 'Kota Yogyakarta',
+        cleanerId: 'cleaner-01',
+        cleanerName: 'Rian Prasetyo',
+        cleanerAvatar: 'RP',
+        status: 'completed',
+        totalPrice: 450000,
+        paymentMethod: 'Virtual Account',
+        paymentStatus: 'paid',
+        createdAt: '2026-10-31 08:30 WIB',
+        notes: 'Studio rekaman perlu disinfektan steril.',
+        userRating: 5.0,
+        userReview: 'Pekerjaan sangat rapi, kabel studio tidak berantakan, wangi dan higienis!',
+      },
+      {
+        orderId: 'JCC-2026-8798',
+        customerName: 'Bu Ratna Kusuma',
+        customerPhone: '+62 813-2800-4411',
+        serviceTitle: 'Cuci Kasur King Size + Tungau UV',
+        propertyLabel: 'Rumah Hunian (1 Tempat Tidur)',
+        scheduleTime: 'Kemarin, 14:00 WIB',
+        address: 'Jl. Imogiri Barat KM 7, Bangunharjo, Sewon, Bantul',
+        zone: 'Bantul',
+        cleanerId: 'cleaner-04',
+        cleanerName: 'Agus Wijaya',
+        cleanerAvatar: 'AW',
+        status: 'completed',
+        totalPrice: 175000,
+        paymentMethod: 'Xendit QRIS',
+        paymentStatus: 'paid',
+        createdAt: '2026-10-30 11:15 WIB',
+        userRating: 4.8,
+        userReview: 'Kasur jadi segar dan tidak gatal lagi, terimakasih JoCleanCare.',
+      },
+      {
+        orderId: 'JCC-2026-8804',
+        customerName: 'Fajar Nugroho',
+        customerPhone: '+62 822-4411-9988',
+        serviceTitle: 'Pembersihan Rumah Standar',
+        propertyLabel: 'Rumah Minimalis 1 Lantai (90 m²)',
+        scheduleTime: 'Besok, 08:30 WIB',
+        address: 'Perumahan Griya Asri Palagan Blok B-4, Sleman',
+        zone: 'Sleman',
+        status: 'confirmed',
+        totalPrice: 165000,
+        paymentMethod: 'Xendit QRIS',
+        paymentStatus: 'paid',
+        createdAt: '2026-10-31 14:45 WIB',
+        notes: 'Mohon bawa cairan pembersih lantai ramah hewan peliharaan (ada kucing).',
+      },
+    ];
+
+    const initialServicesData = [
+      { id: 'srv-01', title: 'Pembersihan Rumah Standar', category: 'Home Cleaning', basePrice: 50000, priceUnit: 'per jam / orang', estimatedHours: 2, isActive: true },
+      { id: 'srv-02', title: 'Hydro Deep Cleaning & Tungau', category: 'Deep Cleaning', basePrice: 85000, priceUnit: 'per ruangan', estimatedHours: 3, isActive: true },
+      { id: 'srv-03', title: 'Cuci & Service AC Split 0.5-2 PK', category: 'HVAC Care', basePrice: 95000, priceUnit: 'per unit', estimatedHours: 1.5, isActive: true },
+      { id: 'srv-04', title: 'Sanitasi Toilet Berkerak', category: 'Sanitary', basePrice: 80000, priceUnit: 'per toilet', estimatedHours: 2, isActive: true },
+      { id: 'srv-05', title: 'Deep Cuci Sofa & Springbed', category: 'Upholstery', basePrice: 160000, priceUnit: 'per item', estimatedHours: 2.5, isActive: true },
+    ];
+
+    const initialVouchersData = [
+      { id: 'vouch-01', code: 'JOCLEANBARCA', discountType: 'percentage', discountValue: 20, minOrder: 150000, usageCount: 84, usageLimit: 200, isActive: true, expiresAt: '2026-11-30' },
+      { id: 'vouch-02', code: 'MAHASISWAUGM', discountType: 'fixed', discountValue: 25000, minOrder: 100000, usageCount: 142, usageLimit: 300, isActive: true, expiresAt: '2026-12-15' },
+      { id: 'vouch-03', code: 'BERSIHPERTAMA', discountType: 'percentage', discountValue: 15, minOrder: 80000, usageCount: 310, usageLimit: 500, isActive: true, expiresAt: '2026-12-31' },
+    ];
+
+    const initialAuditLogsData = [
+      { id: 'log-101', timestamp: '2026-10-31 14:35:10 WIB', adminName: 'Alfarezel Jopalino (Lead DS)', action: 'DISPATCH_STATUS_OVERRIDE', targetId: 'JCC-2026-8801', details: 'Status pesanan ditransisikan ke IN_PROGRESS setelah konfirmasi cleaner di lokasi.', level: 'info' },
+      { id: 'log-102', timestamp: '2026-10-31 14:10:05 WIB', adminName: 'Alfarezel Jopalino (Lead DS)', action: 'VERIFY_CLEANER_SKCK', targetId: 'cleaner-01 (Rian Prasetyo)', details: 'Dokumen SKCK kepolisian diterbitkan Polresta Sleman diverifikasi valid hingga 2027.', level: 'info' },
+      { id: 'log-103', timestamp: '2026-10-31 12:00:22 WIB', adminName: 'System Engine (Automation)', action: 'PAYMENT_CALLBACK_SUCCESS', targetId: 'JCC-2026-8802', details: 'Xendit Webhook melunasi QRIS sebesar Rp 190.000 dengan status SETTLED.', level: 'info' },
+      { id: 'log-104', timestamp: '2026-10-31 09:45:00 WIB', adminName: 'Alfarezel Jopalino (Lead DS)', action: 'PROMO_CODE_CREATED', targetId: 'JOCLEANBARCA', details: 'Diskon 20% khusus fans Barca diaktifkan dengan kuota 200 pemakaian.', level: 'info' },
+    ];
+
+    // --- MAIN APP COMPONENT ---
+    function JoCleanCareAdmin() {
+      const [activeTab, setActiveTab] = useState('dispatch');
+      const [bookings, setBookings] = useState(initialBookingsData);
+      const [cleaners, setCleaners] = useState(initialCleanersData);
+      const [services, setServices] = useState(initialServicesData);
+      const [vouchers, setVouchers] = useState(initialVouchersData);
+      const [auditLogs, setAuditLogs] = useState(initialAuditLogsData);
+
+      const [searchQuery, setSearchQuery] = useState('');
+      const [isSimulating, setIsSimulating] = useState(false);
+      const [toastMsg, setToastMsg] = useState(null);
+      const [selectedBooking, setSelectedBooking] = useState(null);
+      const [showCreateModal, setShowCreateModal] = useState(false);
+      const [showCleanerModal, setShowCleanerModal] = useState(false);
+      const [showVoucherModal, setShowVoucherModal] = useState(false);
+
+      // Toast notification trigger
+      const triggerToast = (text, type = 'success') => {
+        setToastMsg({ text, type });
+        setTimeout(() => setToastMsg(null), 3500);
+      };
+
+      // Real-time Order Simulation Engine
+      useEffect(() => {
+        if (!isSimulating) return;
+        const interval = setInterval(() => {
+          const names = ['Kurnia Dewi', 'Rahmat Hidayat', 'Nadya Eka', 'Bambang Soedjarwo', 'Vanya Maharani'];
+          const servicesList = ['Hydro Deep Cleaning Rumah', 'Cuci & Service AC Inverter', 'Pembersihan Kamar Kost', 'Sanitasi Toilet Berkerak'];
+          const zones = ['Sleman', 'Kota Yogyakarta', 'Bantul'];
+          const randName = names[Math.floor(Math.random() * names.length)];
+          const randService = servicesList[Math.floor(Math.random() * servicesList.length)];
+          const randZone = zones[Math.floor(Math.random() * zones.length)];
+          const newId = `JCC-2026-${Math.floor(8810 + Math.random() * 900)}`;
+
+          const simulatedOrder = {
+            orderId: newId,
+            customerName: randName,
+            customerPhone: '+62 813-8899-77' + Math.floor(10 + Math.random() * 89),
+            serviceTitle: randService,
+            propertyLabel: 'Reservasi Masuk via Mobile App',
+            scheduleTime: 'Hari ini (Segera)',
+            address: `Jl. Magelang KM ${Math.floor(5 + Math.random() * 8)}, ${randZone}`,
+            zone: randZone,
+            status: 'confirmed',
+            totalPrice: 150000 + Math.floor(Math.random() * 4) * 35000,
+            paymentMethod: 'Xendit QRIS',
+            paymentStatus: 'paid',
+            createdAt: 'Baru saja',
+          };
+
+          setBookings(prev => [simulatedOrder, ...prev]);
+          triggerToast(`⚡ Order baru masuk: #${newId} (${randName})`, 'info');
+
+          // Log to audit
+          setAuditLogs(prev => [{
+            id: `log-${Date.now().toString().slice(-4)}`,
+            timestamp: new Date().toLocaleTimeString('id-ID') + ' WIB',
+            adminName: 'Engine (Simulated Customer)',
+            action: 'INCOMING_BOOKING',
+            targetId: newId,
+            details: `Pemesanan ${randService} masuk dari ${randName} (${randZone})`,
+            level: 'info'
+          }, ...prev]);
+        }, 14000);
+
+        return () => clearInterval(interval);
+      }, [isSimulating]);
+
+      // Handlers
+      const handleUpdateStatus = (orderId, newStatus) => {
+        setBookings(prev => prev.map(b => b.orderId === orderId ? { ...b, status: newStatus } : b));
+        const statusLabels = { confirmed: 'Menunggu', onTheWay: 'OTW', inProgress: 'In-Progress', completed: 'Selesai' };
+        triggerToast(`Status #${orderId} diubah ke ${statusLabels[newStatus]}`, 'success');
+
+        setAuditLogs(prev => [{
+          id: `log-${Date.now().toString().slice(-4)}`,
+          timestamp: new Date().toLocaleTimeString('id-ID') + ' WIB',
+          adminName: 'Alfarezel Jopalino (Lead DS)',
+          action: 'DISPATCH_STATUS_OVERRIDE',
+          targetId: orderId,
+          details: `Status diubah menjadi ${newStatus.toUpperCase()}`,
+          level: 'warning'
+        }, ...prev]);
+      };
+
+      const handleAssignCleaner = (orderId, cleanerId) => {
+        const c = cleaners.find(item => item.id === cleanerId);
+        setBookings(prev => prev.map(b => b.orderId === orderId ? {
+          ...b,
+          cleanerId: c ? c.id : undefined,
+          cleanerName: c ? c.name : undefined,
+          cleanerAvatar: c ? c.avatarInitials : undefined,
+        } : b));
+
+        if (c) {
+          triggerToast(`Mitra ${c.name} ditugaskan ke #${orderId}`, 'success');
+          setAuditLogs(prev => [{
+            id: `log-${Date.now().toString().slice(-4)}`,
+            timestamp: new Date().toLocaleTimeString('id-ID') + ' WIB',
+            adminName: 'Alfarezel Jopalino (Lead DS)',
+            action: 'ASSIGN_CLEANER',
+            targetId: orderId,
+            details: `Ditugaskan kepada mitra: ${c.name}`,
+            level: 'info'
+          }, ...prev]);
+        }
+      };
+
+      const handleToggleCleanerDuty = (cleanerId) => {
+        setCleaners(prev => prev.map(c => c.id === cleanerId ? { ...c, isOnDuty: !c.isOnDuty } : c));
+        const target = cleaners.find(c => c.id === cleanerId);
+        triggerToast(`Status siaga mitra ${target?.name} diperbarui`, 'info');
+      };
+
+      const handleVerifyCleaner = (cleanerId) => {
+        setCleaners(prev => prev.map(c => c.id === cleanerId ? { 
+          ...c, 
+          verificationStatus: 'verified', 
+          isVerifiedPoliceRecord: true,
+          isHealthCheckPassed: true 
+        } : c));
+        triggerToast(`Mitra berhasil diverifikasi (SKCK & Medis sah)`, 'success');
+        setAuditLogs(prev => [{
+          id: `log-${Date.now().toString().slice(-4)}`,
+          timestamp: new Date().toLocaleTimeString('id-ID') + ' WIB',
+          adminName: 'Alfarezel Jopalino (Lead DS)',
+          action: 'VERIFY_CLEANER_SUCCESS',
+          targetId: cleanerId,
+          details: `Dokumen SKCK dan Surat Kesehatan diverifikasi lengkap.`,
+          level: 'info'
+        }, ...prev]);
+      };
+
+      const activeOrdersCount = bookings.filter(b => b.status !== 'completed' && b.status !== 'cancelled').length;
+      const activeCleanersCount = cleaners.filter(c => c.isOnDuty).length;
+      const pendingMitraCount = cleaners.filter(c => c.verificationStatus === 'pending').length;
+
+      // GMV & Analytics Calculations
+      const totalGMV = useMemo(() => bookings.reduce((sum, b) => sum + (b.paymentStatus === 'paid' ? b.totalPrice : 0), 0), [bookings]);
+      const platformFee = Math.round(totalGMV * 0.15); // 15% Platform Take Rate
+
+      return (
+        <div className="flex flex-col min-h-screen bg-slate-950 text-slate-100">
+          {/* TOAST POPUP */}
+          {toastMsg && (
+            <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-teal-500/40 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-100 shadow-xl backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-teal-400 animate-ping" />
+              <span>{toastMsg.text}</span>
+            </div>
+          )}
+
+          {/* TOPBAR */}
+          <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-slate-950/95 backdrop-blur-md px-4 py-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600/20 border border-teal-500/40 text-teal-400 font-extrabold text-lg shadow-sm shadow-teal-500/10">
+                    J
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold tracking-tight text-white text-base">
+                        JoCleanCare
+                      </span>
+                      <span className="rounded bg-teal-950 px-1.5 py-0.5 text-[10px] font-semibold text-teal-400 border border-teal-800/60 uppercase tracking-wider">
+                        OPS HUB v1.5-DS
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Live Fleet: DIY Yogyakarta Cluster
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-slate-800 text-xs">
+                  <div className="flex items-center gap-1.5 rounded-md bg-emerald-950/40 border border-emerald-800/40 px-2.5 py-1 text-emerald-300 text-xs font-medium">
+                    <span>{activeCleanersCount}/{cleaners.length} Mitra Siaga</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-md bg-teal-950/40 border border-teal-800/40 px-2.5 py-1 text-teal-300 text-xs font-medium">
+                    <span>{activeOrdersCount} Order Aktif</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-md bg-slate-900 border border-slate-800 px-2.5 py-1 text-slate-300 font-mono">
+                    <span>GMV: Rp {totalGMV.toLocaleString('id-ID')}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Universal Search */}
+              <div className="flex-1 max-w-xs sm:max-w-md mx-2">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari order #ID, customer, cleaner..."
+                  className="w-full rounded-md border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Actions & Profile */}
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setIsSimulating(!isSimulating)}
+                  className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all ${
+                    isSimulating
+                      ? 'border-amber-500/50 bg-amber-500/10 text-amber-300 animate-pulse'
+                      : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span>{isSimulating ? '⚡ Auto-Stream: ON' : 'Simulasi Stream'}</span>
+                </button>
+
+                {/* Profile Pill */}
+                <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
+                  <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-teal-700 to-slate-700 p-0.5">
+                    <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-950 text-xs font-bold text-teal-300">
+                      AJ
+                    </div>
+                  </div>
+                  <div className="hidden md:block text-left">
+                    <p className="text-xs font-semibold text-slate-100 leading-none">
+                      Alfarezel Jopalino
+                    </p>
+                    <p className="text-[10px] text-teal-400 font-mono mt-0.5 leading-none">
+                      Lead Data Science
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN WORKSPACE BODY */}
+          <div className="flex flex-1">
+            {/* SIDEBAR NAVIGATION */}
+            <aside className="w-60 shrink-0 border-r border-slate-800 bg-slate-950 p-3 hidden md:flex md:flex-col justify-between">
+              <div className="space-y-4">
+                <div>
+                  <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Operations & Intelligence
+                  </p>
+                  <nav className="mt-2 space-y-1">
+                    {[
+                      { id: 'dispatch', label: 'Live Dispatch & Order', desc: 'Antrean & status order', badge: activeOrdersCount },
+                      { id: 'fleet', label: 'Armada & Mitra Cleaner', desc: 'Review SKCK & performa', badge: pendingMitraCount ? `${pendingMitraCount} Pending` : undefined, badgeColor: 'text-amber-300 border-amber-800 bg-amber-950/40' },
+                      { id: 'analytics', label: 'Data Science & BI', desc: 'GMV, cluster & retensi', badge: 'Data' },
+                      { id: 'pricing', label: 'Pricing & Kupon Promo', desc: 'Katalog tarif & diskon' },
+                      { id: 'audit', label: 'Audit Trail & Log Sistem', desc: 'Histori mutasi platform' },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-all ${
+                          activeTab === item.id
+                            ? 'bg-slate-900 text-teal-400 font-semibold border border-slate-800 shadow-sm'
+                            : 'text-slate-400 hover:bg-slate-900/60 hover:text-slate-200'
+                        }`}
+                      >
+                        <div>
+                          <p className="text-xs leading-tight">{item.label}</p>
+                          <p className="text-[10px] text-slate-500 leading-tight mt-0.5">{item.desc}</p>
+                        </div>
+                        {item.badge && (
+                          <span className={`rounded border px-1.5 py-0.5 text-[9px] font-mono ${item.badgeColor || 'border-teal-800 bg-teal-950/40 text-teal-300'}`}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+
+                {/* Yogyakarta Cluster Quick Bar */}
+                <div className="rounded-lg border border-slate-800/80 bg-slate-900/40 p-3 text-[11px] space-y-2">
+                  <div className="flex justify-between font-semibold text-slate-300">
+                    <span>Cluster Demand DIY</span>
+                    <span className="text-teal-400 font-mono">4 Zona</span>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span>Sleman (Depok/Kaliurang)</span>
+                      <span className="font-mono text-slate-200">54%</span>
+                    </div>
+                    <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
+                      <div className="bg-teal-500 h-full rounded-full" style={{ width: '54%' }} />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span>Kota Jogja (Gondokusuman)</span>
+                      <span className="font-mono text-slate-200">28%</span>
+                    </div>
+                    <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
+                      <div className="bg-teal-600 h-full rounded-full" style={{ width: '28%' }} />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span>Bantul (Kasihan/Sewon)</span>
+                      <span className="font-mono text-slate-200">18%</span>
+                    </div>
+                    <div className="w-full bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
+                      <div className="bg-slate-500 h-full rounded-full" style={{ width: '18%' }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* System Note */}
+              <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-2.5 text-[10px] text-slate-400">
+                <span className="font-semibold text-teal-400 block mb-0.5">Visca el Barca 🔵🔴</span>
+                Platform Kebersihan Terpadu Mahasiswa Sains Data & Armada Jogja.
+              </div>
+            </aside>
+
+            {/* TAB CONTENT VIEW */}
+            <main className="flex-1 p-4 md:p-6 overflow-y-auto max-w-7xl">
+              {/* TAB 1: LIVE DISPATCH & ORDER */}
+              {activeTab === 'dispatch' && (
+                <div className="space-y-4">
+                  {/* Top Header & Fast Action */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-300">Antrean Pesanan:</span>
+                      <span className="rounded bg-teal-950 px-2 py-0.5 text-xs font-mono font-bold text-teal-300 border border-teal-800">
+                        {bookings.length} Total
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setShowCreateModal(true)}
+                      className="rounded bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                    >
+                      + Buat Order Instan (Manual)
+                    </button>
+                  </div>
+
+                  {/* Orders Table */}
+                  <div className="rounded-lg border border-slate-800 bg-slate-900/40 overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-800 bg-slate-900/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            <th className="py-2.5 px-3">Order ID & Waktu</th>
+                            <th className="py-2.5 px-3">Customer & Lokasi</th>
+                            <th className="py-2.5 px-3">Layanan</th>
+                            <th className="py-2.5 px-3">Mitra Cleaner</th>
+                            <th className="py-2.5 px-3">Total & Bayar</th>
+                            <th className="py-2.5 px-3">Status</th>
+                            <th className="py-2.5 px-3 text-right">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/60">
+                          {bookings
+                            .filter(b => {
+                              if (!searchQuery) return true;
+                              const q = searchQuery.toLowerCase();
+                              return b.orderId.toLowerCase().includes(q) ||
+                                     b.customerName.toLowerCase().includes(q) ||
+                                     b.address.toLowerCase().includes(q) ||
+                                     (b.cleanerName && b.cleanerName.toLowerCase().includes(q));
+                            })
+                            .map((b) => {
+                              const statusConfig = {
+                                confirmed: { label: 'Menunggu Mitra', class: 'bg-amber-950/60 text-amber-300 border-amber-800' },
+                                onTheWay: { label: 'Mitra OTW', class: 'bg-sky-950/60 text-sky-300 border-sky-800' },
+                                inProgress: { label: 'In-Progress', class: 'bg-teal-950/60 text-teal-300 border-teal-700' },
+                                completed: { label: 'Selesai ✓', class: 'bg-emerald-950/60 text-emerald-300 border-emerald-800' },
+                                cancelled: { label: 'Batal', class: 'bg-rose-950/60 text-rose-300 border-rose-800' },
+                              }[b.status] || { label: b.status, class: 'bg-slate-800 text-slate-300' };
+
+                              return (
+                                <tr
+                                  key={b.orderId}
+                                  className="hover:bg-slate-900/70 transition-colors cursor-pointer"
+                                  onClick={() => setSelectedBooking(b)}
+                                >
+                                  <td className="py-3 px-3">
+                                    <span className="font-mono font-bold text-teal-400">#{b.orderId}</span>
+                                    <div className="text-[10px] text-slate-500 mt-0.5">{b.scheduleTime}</div>
+                                  </td>
+                                  <td className="py-3 px-3 max-w-[200px]">
+                                    <div className="font-medium text-slate-200 truncate">{b.customerName}</div>
+                                    <div className="text-[10px] text-slate-400 truncate mt-0.5">{b.address}</div>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <div className="font-medium text-slate-200">{b.serviceTitle}</div>
+                                    <div className="text-[10px] text-slate-500">{b.propertyLabel}</div>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    {b.cleanerName ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <div className="h-5 w-5 rounded-full bg-slate-800 text-teal-300 text-[9px] font-bold flex items-center justify-center">
+                                          {b.cleanerAvatar || 'CP'}
+                                        </div>
+                                        <span className="text-slate-300 font-medium">{b.cleanerName}</span>
+                                      </div>
+                                    ) : (
+                                      <span className="text-[10px] text-amber-400 bg-amber-950/30 px-1.5 py-0.5 rounded border border-amber-800/40">
+                                        Belum Ada Mitra
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <div className="font-mono font-bold text-slate-100">Rp {b.totalPrice.toLocaleString('id-ID')}</div>
+                                    <div className="text-[10px] text-slate-400 mt-0.5">{b.paymentMethod}</div>
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium border ${statusConfig.class}`}>
+                                      {statusConfig.label}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-3 text-right">
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); setSelectedBooking(b); }}
+                                      className="rounded bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-300 font-medium"
+                                    >
+                                      Kelola
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: ARMADA & VERIFIKASI MITRA */}
+              {activeTab === 'fleet' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-100">Armada & Verifikasi Mitra Cleaner</h2>
+                      <p className="text-[11px] text-slate-400">Verifikasi dokumen SKCK Kepolisian & status siaga kerja mitra di wilayah Yogyakarta.</p>
+                    </div>
+                    <button
+                      onClick={() => setShowCleanerModal(true)}
+                      className="rounded bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      + Tambah Mitra Baru
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {cleaners.map((c) => (
+                      <div key={c.id} className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-10 w-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-teal-400">
+                              {c.avatarInitials}
+                            </div>
+                            <div>
+                              <h3 className="text-xs font-bold text-slate-100">{c.name}</h3>
+                              <p className="text-[10px] text-slate-400">{c.role}</p>
+                            </div>
+                          </div>
+                          <span className={`text-[10px] px-2 py-0.5 rounded border font-mono ${
+                            c.verificationStatus === 'verified' 
+                              ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300' 
+                              : 'bg-amber-950/40 border-amber-800 text-amber-300'
+                          }`}>
+                            {c.verificationStatus === 'verified' ? 'Terverifikasi' : 'Review SKCK'}
+                          </span>
+                        </div>
+
+                        {/* Metrik cleaner */}
+                        <div className="grid grid-cols-3 gap-2 bg-slate-950/60 p-2 rounded-lg border border-slate-800/60 text-center text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Rating</span>
+                            <span className="font-bold text-amber-400">{c.rating} ★</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Selesai</span>
+                            <span className="font-mono font-bold text-slate-200">{c.totalJobs}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Pengalaman</span>
+                            <span className="font-mono text-slate-300">{c.experienceYears} Thn</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1 text-[11px] text-slate-400">
+                          <div className="flex justify-between">
+                            <span>Domisili / Zona:</span>
+                            <span className="text-slate-200 font-medium">{c.zone}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Status SKCK Polisi:</span>
+                            <span className={c.isVerifiedPoliceRecord ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                              {c.isVerifiedPoliceRecord ? 'Resmi Valid ✓' : 'Belum Ada SKCK ✕'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Tes Kesehatan / Bebas Narkoba:</span>
+                            <span className={c.isHealthCheckPassed ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
+                              {c.isHealthCheckPassed ? 'Lulus ✓' : 'Menunggu Lab ✕'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Duty switch & Verify action */}
+                        <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                          <button
+                            onClick={() => handleToggleCleanerDuty(c.id)}
+                            className={`flex-1 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                              c.isOnDuty 
+                                ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300' 
+                                : 'bg-slate-950 border-slate-800 text-slate-500'
+                            }`}
+                          >
+                            {c.isOnDuty ? '🟢 Siaga Bertugas' : '⚪ Sedang Off-Duty'}
+                          </button>
+
+                          {c.verificationStatus !== 'verified' && (
+                            <button
+                              onClick={() => handleVerifyCleaner(c.id)}
+                              className="px-2.5 py-1 rounded bg-teal-600 hover:bg-teal-500 text-[11px] text-white font-semibold"
+                            >
+                              Sahkan SKCK
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: DATA SCIENCE & BUSINESS INTELLIGENCE */}
+              {activeTab === 'analytics' && (
+                <div className="space-y-4">
+                  {/* Top KPI Cards */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Gross Merchandise Value (GMV)</span>
+                      <p className="text-xl font-bold font-mono text-teal-400 mt-1">Rp {totalGMV.toLocaleString('id-ID')}</p>
+                      <span className="text-[10px] text-emerald-400 font-medium">+18.4% vs minggu lalu</span>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Komisi Platform Net (15%)</span>
+                      <p className="text-xl font-bold font-mono text-emerald-400 mt-1">Rp {platformFee.toLocaleString('id-ID')}</p>
+                      <span className="text-[10px] text-slate-500 font-mono">Take-rate stabil</span>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">SLA Rata-rata Kedatangan</span>
+                      <p className="text-xl font-bold font-mono text-sky-400 mt-1">18.2 Menit</p>
+                      <span className="text-[10px] text-slate-400">Target armada: &lt;25 mnt</span>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Repeat Order Rate (30 Hari)</span>
+                      <p className="text-xl font-bold font-mono text-indigo-400 mt-1">68.4%</p>
+                      <span className="text-[10px] text-emerald-400 font-medium">Tinggi (Customer loyal)</span>
+                    </div>
+                  </div>
+
+                  {/* Revenue Run-Rate Trend (Clean Custom SVG Chart) */}
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-200">Tren Pemesanan & Run-Rate Harian (Oktober 2026)</h3>
+                        <p className="text-[10px] text-slate-500">Visualisasi data sains untuk menganalisis puncak reservasi kebersihan.</p>
+                      </div>
+                      <div className="flex items-center gap-2 font-mono text-[10px]">
+                        <span className="flex items-center gap-1 text-teal-400"><span className="h-2 w-2 rounded-full bg-teal-400" /> GMV Harian</span>
+                        <span className="flex items-center gap-1 text-slate-400"><span className="h-2 w-2 rounded-full bg-slate-600" /> Volume Order</span>
+                      </div>
+                    </div>
+
+                    {/* SVG Chart */}
+                    <div className="w-full h-44 pt-2">
+                      <svg viewBox="0 0 700 140" className="w-full h-full">
+                        <defs>
+                          <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.35" />
+                            <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.0" />
+                          </linearGradient>
+                        </defs>
+                        {/* Horizontal Grid lines */}
+                        <line x1="0" y1="20" x2="700" y2="20" stroke="#1e293b" strokeDasharray="3 3" />
+                        <line x1="0" y1="60" x2="700" y2="60" stroke="#1e293b" strokeDasharray="3 3" />
+                        <line x1="0" y1="100" x2="700" y2="100" stroke="#1e293b" strokeDasharray="3 3" />
+                        
+                        {/* Area */}
+                        <polygon points="20,110 110,85 200,95 290,65 380,75 470,40 560,50 650,25 650,130 20,130" fill="url(#chartGrad)" />
+                        
+                        {/* Stroke Path */}
+                        <polyline points="20,110 110,85 200,95 290,65 380,75 470,40 560,50 650,25" fill="none" stroke="#14B8A6" strokeWidth="2.5" />
+                        
+                        {/* Data points */}
+                        {[
+                          { x: 20, y: 110, val: 'Sen' },
+                          { x: 110, y: 85, val: 'Sel' },
+                          { x: 200, y: 95, val: 'Rab' },
+                          { x: 290, y: 65, val: 'Kam' },
+                          { x: 380, y: 75, val: 'Jum' },
+                          { x: 470, y: 40, val: 'Sab' },
+                          { x: 560, y: 50, val: 'Min' },
+                          { x: 650, y: 25, val: 'Hari ini' },
+                        ].map((p, i) => (
+                          <g key={i}>
+                            <circle cx={p.x} cy={p.y} r="3.5" fill="#0F766E" stroke="#5EEAD4" strokeWidth="1.5" />
+                            <text x={p.x} y="132" fill="#64748b" fontSize="9" textAnchor="middle" fontFamily="JetBrains Mono">{p.val}</text>
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Geospatial Clustering & Services Matrix */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Geo Cluster */}
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                      <h3 className="text-xs font-bold text-slate-200">Distribusi Kepadatan Pesanan (Cluster DIY)</h3>
+                      <div className="space-y-2 text-xs">
+                        {[
+                          { area: 'Depok & Caturtunggal (Sleman)', pct: 44, gmv: 'Rp 6.534.000', note: 'Cluster Mahasiswa & Kost Elite' },
+                          { area: 'Gondokusuman & Kotabaru (Jogja)', pct: 28, gmv: 'Rp 4.158.000', note: 'Perkantoran, Klinik & Kafe' },
+                          { area: 'Umbulharjo & Wirobrajan', pct: 16, gmv: 'Rp 2.376.000', note: 'Rumah Keluarga 2 Lantai' },
+                          { area: 'Kasihan & Sewon (Bantul)', pct: 12, gmv: 'Rp 1.782.000', note: 'Hunian Baru & Kampus ISI' },
+                        ].map((z, idx) => (
+                          <div key={idx} className="space-y-1">
+                            <div className="flex justify-between items-center text-[11px]">
+                              <span className="font-medium text-slate-300">{z.area}</span>
+                              <span className="font-mono text-teal-400 font-bold">{z.pct}% ({z.gmv})</span>
+                            </div>
+                            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                              <div className="bg-teal-500 h-full rounded-full" style={{ width: `${z.pct}%` }} />
+                            </div>
+                            <span className="text-[10px] text-slate-500 block">{z.note}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Service Popularity breakdown */}
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                      <h3 className="text-xs font-bold text-slate-200">Breakdown Penjualan per Kategori</h3>
+                      <div className="space-y-2 text-xs">
+                        {[
+                          { title: 'Hydro Deep Cleaning & Debu Tungau', share: 42, count: 68 },
+                          { title: 'Cuci & Service AC Inverter', share: 26, count: 42 },
+                          { title: 'Pembersihan Rumah Standar', share: 20, count: 32 },
+                          { title: 'Deep Cuci Sofa & Springbed', share: 12, count: 19 },
+                        ].map((s, idx) => (
+                          <div key={idx} className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="text-slate-300">{s.title}</span>
+                              <span className="font-mono text-slate-200">{s.share}% ({s.count} order)</span>
+                            </div>
+                            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                              <div className="bg-indigo-500 h-full rounded-full" style={{ width: `${s.share}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-3 p-2 bg-slate-950 rounded border border-slate-800 text-[10px] text-slate-400">
+                        💡 <span className="font-semibold text-slate-200">Rekomendasi DS:</span> Deep cleaning & AC memiliki marjin kotor tertinggi (28%). Rekomendasikan promosi bundel AC + Kamar Tidur di akhir pekan.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: PRICING & PROMO VOUCHERS */}
+              {activeTab === 'pricing' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-100">Katalog Layanan & Kupon Promosi</h2>
+                      <p className="text-[11px] text-slate-400">Atur tarif pokok layanan dan aktifkan voucher promosi tanpa perlu deploy ulang aplikasi.</p>
+                    </div>
+                    <button
+                      onClick={() => setShowVoucherModal(true)}
+                      className="rounded bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      + Buat Kupon Diskon Baru
+                    </button>
+                  </div>
+
+                  {/* Vouchers Table */}
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                    <h3 className="text-xs font-bold text-slate-200">Kupon Promo Aktif</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {vouchers.map((v) => (
+                        <div key={v.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3.5 space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="font-mono font-bold text-teal-400 text-sm tracking-wide bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800">
+                              {v.code}
+                            </span>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${v.isActive ? 'text-emerald-400 bg-emerald-950/40 border border-emerald-800' : 'text-slate-500 bg-slate-900'}`}>
+                              {v.isActive ? 'Aktif' : 'Non-Aktif'}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-slate-200">
+                            Diskon {v.discountType === 'percentage' ? `${v.discountValue}%` : `Rp ${v.discountValue.toLocaleString('id-ID')}`}
+                          </p>
+                          <div className="text-[10px] text-slate-400">
+                            Min. Transaksi: Rp {v.minOrder.toLocaleString('id-ID')}
+                          </div>
+                          <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-800/80">
+                            <span>Kuota: {v.usageCount} / {v.usageLimit}</span>
+                            <span>Exp: {v.expiresAt}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Services Base Catalog */}
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+                    <h3 className="text-xs font-bold text-slate-200">Katalog Tarif Layanan Pokok</h3>
+                    <div className="divide-y divide-slate-800">
+                      {services.map((s) => (
+                        <div key={s.id} className="py-2.5 flex items-center justify-between text-xs">
+                          <div>
+                            <span className="font-semibold text-slate-200">{s.title}</span>
+                            <span className="text-[10px] text-slate-500 ml-2">({s.category} • ~{s.estimatedHours} jam)</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono font-bold text-teal-400">
+                              Rp {s.basePrice.toLocaleString('id-ID')} <span className="text-[10px] text-slate-400 font-normal">/{s.priceUnit}</span>
+                            </span>
+                            <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">Aktif</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 5: AUDIT TRAIL */}
+              {activeTab === 'audit' && (
+                <div className="space-y-4">
+                  <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                    <h2 className="text-sm font-bold text-slate-100">Audit Trail & Log Intervensi Platform</h2>
+                    <p className="text-[11px] text-slate-400">Pencatatan mutasi data status order, persetujuan berkas mitra, dan penyesuaian tarif.</p>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-800 bg-slate-900/40 divide-y divide-slate-800 text-xs">
+                    {auditLogs.map((log) => (
+                      <div key={log.id} className="p-3 hover:bg-slate-900/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-teal-400 text-[11px]">{log.action}</span>
+                            <span className="text-[10px] text-slate-400">Target: <strong className="text-slate-200">{log.targetId}</strong></span>
+                          </div>
+                          <p className="text-slate-300 text-[11px]">{log.details}</p>
+                          <span className="text-[10px] text-slate-500">Oleh: {log.adminName}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-500 shrink-0">{log.timestamp}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </main>
+          </div>
+
+          {/* ORDER DETAIL / OVERRIDE MODAL */}
+          {selectedBooking && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="font-mono text-base font-bold text-teal-400">Order #{selectedBooking.orderId}</h3>
+                    <p className="text-xs text-slate-400">Status saat ini: <strong className="text-slate-200">{selectedBooking.status}</strong></p>
+                  </div>
+                  <button onClick={() => setSelectedBooking(null)} className="text-slate-400 hover:text-white font-bold">✕</button>
+                </div>
+
+                {/* Status Switcher Buttons */}
+                <div className="bg-slate-900/70 p-3 rounded-lg border border-slate-800 space-y-2">
+                  <span className="text-[11px] font-semibold text-slate-300 block">Ubah Status Pembersihan (Live):</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {[
+                      { id: 'confirmed', label: '1. Menunggu' },
+                      { id: 'onTheWay', label: '2. OTW' },
+                      { id: 'inProgress', label: '3. In-Progress' },
+                      { id: 'completed', label: '4. Selesai ✓' },
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        onClick={() => {
+                          handleUpdateStatus(selectedBooking.orderId, st.id);
+                          setSelectedBooking({ ...selectedBooking, status: st.id });
+                        }}
+                        className={`py-1.5 rounded text-[11px] font-semibold border transition-colors ${
+                          selectedBooking.status === st.id
+                            ? 'border-teal-500 bg-teal-500/20 text-teal-300'
+                            : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Customer Details */}
+                <div className="bg-slate-900/40 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
+                  <span className="font-bold text-slate-400 text-[11px] uppercase tracking-wider block">Data Pelanggan</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-slate-500 block">Nama:</span>
+                      <span className="font-semibold text-slate-200">{selectedBooking.customerName}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">WhatsApp:</span>
+                      <a 
+                        href={`https://wa.me/${selectedBooking.customerPhone.replace(/[^0-9]/g, '')}`} 
+                        target="_blank" 
+                        rel="noreferrer"
+                        className="text-teal-400 hover:underline font-mono"
+                      >
+                        {selectedBooking.customerPhone} ↗
+                      </a>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Alamat Reservasi:</span>
+                    <span className="text-slate-300">{selectedBooking.address}</span>
+                  </div>
+                </div>
+
+                {/* Cleaner Assignment */}
+                <div className="bg-slate-900/40 p-3 rounded-lg border border-slate-800 text-xs space-y-2">
+                  <span className="font-bold text-slate-400 text-[11px] uppercase tracking-wider block">Tugaskan Mitra Cleaner</span>
+                  <select
+                    value={selectedBooking.cleanerId || ''}
+                    onChange={(e) => {
+                      const cId = e.target.value;
+                      handleAssignCleaner(selectedBooking.orderId, cId);
+                      const c = cleaners.find(item => item.id === cId);
+                      setSelectedBooking({
+                        ...selectedBooking,
+                        cleanerId: c ? c.id : undefined,
+                        cleanerName: c ? c.name : undefined,
+                        cleanerAvatar: c ? c.avatarInitials : undefined,
+                      });
+                    }}
+                    className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+                  >
+                    <option value="">-- Pilih Mitra Bertugas --</option>
+                    {cleaners.filter(c => c.verificationStatus === 'verified').map(c => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.rating}★, {c.totalJobs} tugas) - {c.zone}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Customer Review if any */}
+                {selectedBooking.userRating && (
+                  <div className="bg-emerald-950/20 border border-emerald-800/40 p-3 rounded-lg text-xs space-y-1">
+                    <span className="text-emerald-400 font-bold">Ulasan Pelanggan ({selectedBooking.userRating} ★):</span>
+                    <p className="text-slate-300 italic">"{selectedBooking.userReview}"</p>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2 border-t border-slate-800">
+                  <button
+                    onClick={() => setSelectedBooking(null)}
+                    className="rounded border border-slate-800 px-4 py-1.5 text-xs text-slate-400 hover:text-white"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CREATE MANUAL BOOKING MODAL */}
+          {showCreateModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-3 text-xs">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                  <h3 className="font-bold text-slate-100 text-sm">Input Order Baru (Telepon / WA)</h3>
+                  <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                </div>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.target;
+                  const newOrder = {
+                    orderId: `JCC-2026-${Math.floor(8820 + Math.random() * 900)}`,
+                    customerName: form.custName.value,
+                    customerPhone: form.custPhone.value || '+62 812-3344-5566',
+                    serviceTitle: form.serviceTitle.value,
+                    propertyLabel: 'Order Manual via Admin Dispatch',
+                    scheduleTime: 'Hari ini (Segera)',
+                    address: form.address.value,
+                    zone: form.zone.value,
+                    totalPrice: Number(form.price.value),
+                    status: 'confirmed',
+                    paymentMethod: 'Xendit QRIS',
+                    paymentStatus: 'paid',
+                    createdAt: 'Baru saja',
+                  };
+                  setBookings(prev => [newOrder, ...prev]);
+                  setShowCreateModal(false);
+                  triggerToast(`Order manual #${newOrder.orderId} berhasil diterbitkan!`, 'success');
+                }} className="space-y-2.5">
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Nama Customer:</label>
+                    <input name="custName" required placeholder="Contoh: Bu Maya Arini" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">No. WhatsApp:</label>
+                    <input name="custPhone" placeholder="+62 812-xxxx-xxxx" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Layanan:</label>
+                      <select name="serviceTitle" className="w-full rounded border border-slate-800 bg-slate-900 px-2 py-1.5 text-slate-100">
+                        <option value="Hydro Deep Cleaning Rumah">Hydro Deep Cleaning</option>
+                        <option value="Cuci & Service AC Inverter">Cuci AC Inverter</option>
+                        <option value="Pembersihan Rumah Standar">Pembersihan Standar</option>
+                        <option value="Sanitasi Toilet Berkerak">Sanitasi Toilet</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Wilayah:</label>
+                      <select name="zone" className="w-full rounded border border-slate-800 bg-slate-900 px-2 py-1.5 text-slate-100">
+                        <option value="Sleman">Sleman</option>
+                        <option value="Kota Yogyakarta">Kota Yogyakarta</option>
+                        <option value="Bantul">Bantul</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Alamat Lengkap:</label>
+                    <textarea name="address" required rows="2" placeholder="Jl. Kaliurang KM 8..." className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Tarif Total (Rp):</label>
+                    <input name="price" type="number" defaultValue="150000" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono text-slate-100" />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button type="button" onClick={() => setShowCreateModal(false)} className="rounded border border-slate-800 px-3 py-1 text-slate-400">Batal</button>
+                    <button type="submit" className="rounded bg-teal-600 px-4 py-1 font-semibold text-white">Simpan & Dispatch</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ADD CLEANER MODAL */}
+          {showCleanerModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-3 text-xs">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                  <h3 className="font-bold text-slate-100 text-sm">Registrasi Mitra Cleaner Baru</h3>
+                  <button onClick={() => setShowCleanerModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                </div>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.target;
+                  const initials = form.cleanerName.value.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                  const newCleaner = {
+                    id: `cleaner-${Math.floor(10 + Math.random() * 89)}`,
+                    name: form.cleanerName.value,
+                    role: form.role.value,
+                    rating: 5.0,
+                    totalJobs: 0,
+                    experienceYears: Number(form.exp.value),
+                    isVerifiedPoliceRecord: form.hasSKCK.checked,
+                    isHealthCheckPassed: form.hasHealth.checked,
+                    avatarInitials: initials || 'MC',
+                    phoneNumber: form.phone.value,
+                    zone: form.zone.value,
+                    isOnDuty: true,
+                    verificationStatus: form.hasSKCK.checked ? 'verified' : 'pending',
+                  };
+                  setCleaners(prev => [...prev, newCleaner]);
+                  setShowCleanerModal(false);
+                  triggerToast(`Mitra ${newCleaner.name} berhasil ditambahkan!`, 'success');
+                }} className="space-y-2.5">
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Nama Lengkap Mitra:</label>
+                    <input name="cleanerName" required placeholder="Contoh: Tri Wahyudi" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Keahlian Pokok (Role):</label>
+                    <input name="role" defaultValue="Spesialis Deep Cleaning Rumah" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Pengalaman (Tahun):</label>
+                      <input name="exp" type="number" defaultValue="2" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100 font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Zona Layanan:</label>
+                      <input name="zone" defaultValue="Sleman (Depok / UGM)" className="w-full rounded border border-slate-800 bg-slate-900 px-2 py-1.5 text-slate-100" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">No. WhatsApp:</label>
+                    <input name="phone" required placeholder="+62 813-xxxx-xxxx" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100 font-mono" />
+                  </div>
+                  <div className="space-y-1.5 pt-1">
+                    <label className="flex items-center gap-2 text-slate-300">
+                      <input name="hasSKCK" type="checkbox" defaultChecked className="rounded border-slate-800 text-teal-600" />
+                      <span>Lampiran Dokumen SKCK Kepolisian Sah</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-slate-300">
+                      <input name="hasHealth" type="checkbox" defaultChecked className="rounded border-slate-800 text-teal-600" />
+                      <span>Surat Keterangan Sehat & Bebas Narkoba</span>
+                    </label>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button type="button" onClick={() => setShowCleanerModal(false)} className="rounded border border-slate-800 px-3 py-1 text-slate-400">Batal</button>
+                    <button type="submit" className="rounded bg-teal-600 px-4 py-1 font-semibold text-white">Daftarkan Mitra</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ADD VOUCHER MODAL */}
+          {showVoucherModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-3 text-xs">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                  <h3 className="font-bold text-slate-100 text-sm">Buat Kupon Promo Diskon Baru</h3>
+                  <button onClick={() => setShowVoucherModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                </div>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.target;
+                  const newVoucher = {
+                    id: `vouch-${Date.now().toString().slice(-4)}`,
+                    code: form.vouchCode.value.toUpperCase().replace(/\s+/g, ''),
+                    discountType: 'percentage',
+                    discountValue: Number(form.val.value),
+                    minOrder: Number(form.minOrder.value),
+                    usageCount: 0,
+                    usageLimit: Number(form.limit.value),
+                    isActive: true,
+                    expiresAt: form.expiry.value || '2026-12-31',
+                  };
+                  setVouchers(prev => [...prev, newVoucher]);
+                  setShowVoucherModal(false);
+                  triggerToast(`Kupon ${newVoucher.code} berhasil diaktifkan!`, 'success');
+                }} className="space-y-2.5">
+                  <div>
+                    <label className="text-slate-400 block mb-0.5">Kode Kupon (Tanpa Spasi):</label>
+                    <input name="vouchCode" required placeholder="Contoh: SEMESTER3DATA" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono uppercase text-slate-100 font-bold" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Potongan (%):</label>
+                      <input name="val" type="number" defaultValue="20" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100 font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Min. Order (Rp):</label>
+                      <input name="minOrder" type="number" defaultValue="120000" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100 font-mono" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Batas Kuota Pemakaian:</label>
+                      <input name="limit" type="number" defaultValue="150" className="w-full rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-100 font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-slate-400 block mb-0.5">Masa Berlaku:</label>
+                      <input name="expiry" type="date" defaultValue="2026-12-31" className="w-full rounded border border-slate-800 bg-slate-900 px-2 py-1.5 text-slate-100" />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button type="button" onClick={() => setShowVoucherModal(false)} className="rounded border border-slate-800 px-3 py-1 text-slate-400">Batal</button>
+                    <button type="submit" className="rounded bg-teal-600 px-4 py-1 font-semibold text-white">Terbitkan Kupon</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<JoCleanCareAdmin />);
+  </script>
+</body>
+</html>
