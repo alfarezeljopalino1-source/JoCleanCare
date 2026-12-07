@@ -9,9 +9,12 @@ import 'services/admin_repository.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    final options = DefaultFirebaseOptions.currentPlatform;
+    if (options.apiKey.contains('YOUR_')) {
+      debugPrint('Firebase config platform ini masih placeholder; berjalan dalam mode lokal.');
+    } else {
+      await Firebase.initializeApp(options: options);
+    }
   } catch (e) {
     debugPrint('Firebase belum terhubung atau config belum dipasang: $e');
   }

@@ -270,8 +270,39 @@ class AuthService {
     required String password,
   }) async {
     await AdminRepository().ensureLoaded();
+    final normalizedEmail = email.trim().toLowerCase();
+    if (!_isFirebaseReady) {
+      final resolvedRole = await _resolveRoleWithWhitelist(normalizedEmail);
+      final existingCustomer = AdminRepository().findCustomerByEmail(normalizedEmail);
+      final existingCleaner = AdminRepository().findCleanerByEmail(normalizedEmail);
+      final displayName = existingCleaner?.profile.name ??
+          existingCustomer?.fullName ??
+          (resolvedRole == UserRole.admin ? 'Admin JoCleanCare' : 'Pelanggan JoClean');
+      final localUser = AppUser(
+        uid: existingCleaner?.profile.id ??
+            existingCustomer?.uid ??
+            'local-${normalizedEmail.hashCode.abs()}',
+        fullName: displayName,
+        email: normalizedEmail,
+        phoneNumber: existingCleaner?.phoneNumber ?? existingCustomer?.phoneNumber,
+        city: existingCleaner?.zoneDetail ?? existingCustomer?.cityArea,
+        role: resolvedRole,
+        createdAt: DateTime.now(),
+      );
+      if (resolvedRole == UserRole.customer) {
+        AdminRepository().upsertCustomerFromAuth(
+          uid: localUser.uid,
+          fullName: localUser.fullName,
+          email: localUser.email,
+          phoneNumber: localUser.phoneNumber,
+          cityArea: localUser.city,
+        );
+      }
+      return localUser;
+    }
+
     final UserCredential cred = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
+      email: normalizedEmail,
       password: password,
     );
 
@@ -300,6 +331,9 @@ class AuthService {
   // 3. MASUK / DAFTAR MENGGUNAKAN GOOGLE
   Future<AppUser> signInWithGoogle() async {
     await AdminRepository().ensureLoaded();
+    if (!_isFirebaseReady) {
+      throw Exception('Login Google membutuhkan konfigurasi Firebase Android aktif. Silakan masuk dengan Email atau Daftar.');
+    }
     User? user;
 
     if (kIsWeb) {
