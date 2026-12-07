@@ -41,8 +41,13 @@ class AdminRepository extends ChangeNotifier {
   bool _isLoaded = false;
 
   // Sinkronisasi real-time antar portal (Flutter :8080 <-> Admin :5173 <-> Mitra :5174)
+  static const String defaultSyncServerUrl = String.fromEnvironment(
+    'SYNC_SERVER_URL',
+    defaultValue: 'http://localhost:4100',
+  );
+
   bool _realtimeSyncEnabled = false;
-  String _syncBaseUrl = 'http://localhost:4100';
+  String _syncBaseUrl = defaultSyncServerUrl;
   http.Client _httpClient = http.Client();
   Timer? _syncPollTimer;
   int _remoteSyncVersion = 0;
@@ -259,10 +264,10 @@ class AdminRepository extends ChangeNotifier {
   /// Menghidupkan sinkronisasi real-time dengan Local Sync Server (`:4100`).
   /// Sengaja hanya dipanggil dari `main.dart` / runtime nyata (aman di widget test).
   Future<void> startRealtimeSync({
-    String baseUrl = 'http://localhost:4100',
+    String? baseUrl,
     http.Client? client,
   }) async {
-    _syncBaseUrl = baseUrl.replaceAll(RegExp(r'/+$'), '');
+    _syncBaseUrl = (baseUrl ?? defaultSyncServerUrl).replaceAll(RegExp(r'/+$'), '');
     if (client != null) {
       _httpClient = client;
     }
