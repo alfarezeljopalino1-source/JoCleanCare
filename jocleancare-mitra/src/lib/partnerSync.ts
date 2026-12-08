@@ -258,7 +258,7 @@ export async function dispatchPartnerAction(
   } catch {
     return {
       ok: false,
-      error: 'Gagal terhubung ke Sync Server (:4100). Pastikan server sinkronisasi sedang berjalan.',
+      error: 'Gagal terhubung ke Sync Server. Periksa koneksi internet atau server sinkronisasi.',
     };
   }
 }

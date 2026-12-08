@@ -72,7 +72,12 @@ export const PartnerAuthGate: React.FC<PartnerAuthGateProps> = ({
     }
     const lower = clean.toLowerCase();
     if (lower === ADMIN_EMAIL) {
-      setErrorMsg('Email ini khusus Admin Utama. Buka Portal Admin di http://localhost:5173.');
+      const adminHint =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+          ? 'http://localhost:5173'
+          : `${window.location.origin}/admin`;
+      setErrorMsg(`Email ini khusus Admin Utama. Buka Portal Admin di ${adminHint}.`);
       return;
     }
 

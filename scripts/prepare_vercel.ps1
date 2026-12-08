@@ -28,11 +28,21 @@ Pop-Location
 
 Write-Host "4. Assembling unified vercel-app bundle..."
 $outDir = "$root\vercel-app"
-if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+foreach ($sub in @("public", "api", "node_modules")) {
+  $subPath = "$outDir\$sub"
+  if (Test-Path $subPath) { Remove-Item $subPath -Recurse -Force }
+}
 New-Item -ItemType Directory -Force -Path "$outDir\public\admin", "$outDir\public\mitra", "$outDir\api" | Out-Null
 
 Copy-Item "$root\vercel-template\package.json" "$outDir\package.json" -Force
+if (Test-Path "$root\vercel-template\package-lock.json") {
+  Copy-Item "$root\vercel-template\package-lock.json" "$outDir\package-lock.json" -Force
+}
 Copy-Item "$root\vercel-template\vercel.json" "$outDir\vercel.json" -Force
+if (Test-Path "$root\vercel-template\.vercelignore") {
+  Copy-Item "$root\vercel-template\.vercelignore" "$outDir\.vercelignore" -Force
+}
 Copy-Item "$root\vercel-template\api\*" "$outDir\api\" -Recurse -Force
 Copy-Item "$root\build\web\*" "$outDir\public\" -Recurse -Force
 Copy-Item "$root\jocleancare-admin\dist\*" "$outDir\public\admin\" -Recurse -Force

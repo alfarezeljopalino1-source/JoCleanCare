@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import { get as blobGet, put as blobPut } from '@vercel/blob';
 
 const ADMIN_EMAIL = 'alfarezeljopalino1@gmail.com';
 const PLATFORM_FEE_RATE = 0.15;
 const TMP_FILE = '/tmp/jocleancare_store.json';
+const BLOB_PATH = 'jocleancare/state-v2.json';
 
 const UNASSIGNED_PLACEHOLDER = {
   id: 'cleaner_default',
@@ -108,21 +110,29 @@ export function createInitialState() {
   };
 }
 
+function mergeWithDefaults(parsed = {}) {
+  const base = createInitialState();
+  return {
+    ...base,
+    ...parsed,
+    services:
+      Array.isArray(parsed.services) && parsed.services.length > 0
+        ? parsed.services
+        : base.services,
+    aqiConfig: { ...base.aqiConfig, ...(parsed.aqiConfig || {}) },
+  };
+}
+
+export function hasBlobStorage() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 export function getState() {
   if (!globalThis.__JCC_VERCEL_STATE__) {
     try {
       if (fs.existsSync(TMP_FILE)) {
         const parsed = JSON.parse(fs.readFileSync(TMP_FILE, 'utf8'));
-        const base = createInitialState();
-        globalThis.__JCC_VERCEL_STATE__ = {
-          ...base,
-          ...parsed,
-          services:
-            Array.isArray(parsed.services) && parsed.services.length > 0
-              ? parsed.services
-              : base.services,
-          aqiConfig: { ...base.aqiConfig, ...(parsed.aqiConfig || {}) },
-        };
+        globalThis.__JCC_VERCEL_STATE__ = mergeWithDefaults(parsed);
         return globalThis.__JCC_VERCEL_STATE__;
       }
     } catch {
@@ -131,6 +141,62 @@ export function getState() {
     globalThis.__JCC_VERCEL_STATE__ = createInitialState();
   }
   return globalThis.__JCC_VERCEL_STATE__;
+}
+
+function writeTmpBackup(state) {
+  try {
+    fs.writeFileSync(TMP_FILE, JSON.stringify(state), 'utf8');
+  } catch {
+    // ignore read-only /tmp errors
+  }
+}
+
+export async function loadPersistentState() {
+  if (!hasBlobStorage()) {
+    return getState();
+  }
+
+  try {
+    const res = await blobGet(BLOB_PATH, { access: 'private', useCache: false });
+    if (res && res.statusCode === 200 && res.stream) {
+      const text = await new Response(res.stream).text();
+      if (text.trim()) {
+        const parsed = JSON.parse(text);
+        const merged = mergeWithDefaults(parsed);
+        globalThis.__JCC_VERCEL_STATE__ = merged;
+        writeTmpBackup(merged);
+        return merged;
+      }
+    }
+  } catch (err) {
+    if (err?.name !== 'BlobNotFoundError') {
+      console.warn('[BlobStore] Gagal memuat state, fallback ke cache lokal:', err?.message || err);
+      return getState();
+    }
+  }
+
+  const initial = getState();
+  await savePersistentState(initial, { bumpVersion: false });
+  return initial;
+}
+
+export async function savePersistentState(nextState = getState(), { bumpVersion = true } = {}) {
+  globalThis.__JCC_VERCEL_STATE__ = nextState;
+  if (bumpVersion) {
+    nextState.version = (Number(nextState.version) || 0) + 1;
+    nextState.updatedAt = new Date().toISOString();
+  }
+  writeTmpBackup(nextState);
+
+  if (hasBlobStorage()) {
+    await blobPut(BLOB_PATH, JSON.stringify(nextState), {
+      access: 'private',
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      contentType: 'application/json',
+    });
+  }
+  return nextState;
 }
 
 export function setState(nextState) {
@@ -143,11 +209,7 @@ function persistState() {
   const state = getState();
   state.version = (Number(state.version) || 0) + 1;
   state.updatedAt = new Date().toISOString();
-  try {
-    fs.writeFileSync(TMP_FILE, JSON.stringify(state), 'utf8');
-  } catch {
-    // ignore read-only /tmp errors
-  }
+  writeTmpBackup(state);
 }
 
 function normalizeZoneKey(raw) {
@@ -196,7 +258,9 @@ export function applyAction(type, payload = {}) {
   const state = getState();
   switch (type) {
     case 'RESET_ALL': {
+      const prevVersion = Number(state.version) || 0;
       const next = createInitialState();
+      next.version = Math.max(2, prevVersion);
       setState(next);
       return { ok: true, state: next };
     }

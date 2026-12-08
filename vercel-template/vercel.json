@@ -12,6 +12,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/state", "destination": "/api/index?route=state" },
+    { "source": "/api/action", "destination": "/api/index?route=action" },
+    { "source": "/api/health", "destination": "/api/index?route=health" },
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/admin/", "destination": "/admin/index.html" },
     { "source": "/mitra", "destination": "/mitra/index.html" },
