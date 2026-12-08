@@ -46,6 +46,19 @@ class AdminRepository extends ChangeNotifier {
     defaultValue: 'http://localhost:4100',
   );
 
+  static String resolveDefaultSyncUrl() {
+    if (defaultSyncServerUrl != 'http://localhost:4100') {
+      return defaultSyncServerUrl;
+    }
+    if (kIsWeb) {
+      final host = Uri.base.host.toLowerCase();
+      if (host.isNotEmpty && host != 'localhost' && host != '127.0.0.1') {
+        return Uri.base.origin;
+      }
+    }
+    return defaultSyncServerUrl;
+  }
+
   bool _realtimeSyncEnabled = false;
   String _syncBaseUrl = defaultSyncServerUrl;
   http.Client _httpClient = http.Client();
@@ -267,19 +280,94 @@ class AdminRepository extends ChangeNotifier {
     String? baseUrl,
     http.Client? client,
   }) async {
-    _syncBaseUrl = (baseUrl ?? defaultSyncServerUrl).replaceAll(RegExp(r'/+$'), '');
+    _syncBaseUrl = (baseUrl ?? resolveDefaultSyncUrl()).replaceAll(RegExp(r'/+$'), '');
     if (client != null) {
       _httpClient = client;
     }
     _realtimeSyncEnabled = true;
     await ensureLoaded();
     await pullFromSyncServer(pushIfServerInitial: true);
+    if (_services.isEmpty) {
+      seedDefaultCatalogIfEmpty();
+    }
 
     _syncPollTimer?.cancel();
     _syncPollTimer = Timer.periodic(
       const Duration(seconds: 2),
       (_) => unawaited(pullFromSyncServer()),
     );
+  }
+
+  /// Menjamin katalog layanan tetap tersedia saat backend lokal belum tersambung
+  /// (misalnya saat APK dibuka mandiri atau preview web tanpa sync-server).
+  void seedDefaultCatalogIfEmpty() {
+    if (_services.isNotEmpty) return;
+    _services = const [
+      AdminServicePricing(
+        id: 'cat_kos',
+        title: 'Pembersihan Kamar Kos',
+        category: 'Mahasiswa / Kos',
+        basePrice: 35000,
+        priceUnit: 'per kamar',
+        estimatedHours: 1.5,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_rumah',
+        title: 'Pembersihan Rumah Tingkat / Keluarga',
+        category: 'Harian / Rutin',
+        basePrice: 85000,
+        priceUnit: 'per paket',
+        estimatedHours: 3.5,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_deep',
+        title: 'Deep Cleaning Ekstra Higienis',
+        category: 'Intensif',
+        basePrice: 120000,
+        priceUnit: 'per ruang',
+        estimatedHours: 4.5,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_pindahan',
+        title: 'Pindahan Kos / Rumah (Move-in / Move-out)',
+        category: 'Pindahan',
+        basePrice: 120000,
+        priceUnit: 'per unit',
+        estimatedHours: 5.0,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_ac',
+        title: 'Cuci AC & Alat Elektronik Rumah',
+        category: 'Perawatan Elektronik',
+        basePrice: 65000,
+        priceUnit: 'per unit',
+        estimatedHours: 1.5,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_setrika',
+        title: 'Setrika Rapi Express',
+        category: 'Perawatan Pakaian',
+        basePrice: 30000,
+        priceUnit: 'per keranjang',
+        estimatedHours: 1.5,
+        isActive: true,
+      ),
+      AdminServicePricing(
+        id: 'cat_kasur',
+        title: 'Vakum Hydro Tungau Kasur & Sofa',
+        category: 'Sanitasi Kasur & Sofa',
+        basePrice: 60000,
+        priceUnit: 'per item',
+        estimatedHours: 1.5,
+        isActive: true,
+      ),
+    ];
+    notifyListeners();
   }
 
   void stopRealtimeSync() {

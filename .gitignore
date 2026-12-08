@@ -61,4 +61,5 @@ pnpm-debug.log*
 # Local runtime & tooling state
 .omp/
 jocleancare-sync-server/data/
+/vercel-app/
 

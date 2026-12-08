@@ -86,7 +86,12 @@ export interface PartnerSnapshot {
   customerEmails: string[];
 }
 
-export const SYNC_SERVER_URL = 'http://localhost:4100';
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+export const SYNC_SERVER_URL =
+  import.meta.env.VITE_SYNC_URL ?? (isLocalHost ? 'http://localhost:4100' : '');
 export const ADMIN_EMAIL = 'alfarezeljopalino1@gmail.com';
 export const PLATFORM_FEE_RATE = 0.15;
 

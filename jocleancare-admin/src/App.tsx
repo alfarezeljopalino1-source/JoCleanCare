@@ -117,8 +117,11 @@ export function App() {
   useEffect(() => {
     let active = true;
     let evtSource: EventSource | null = null;
+    let pollTimer: number | null = null;
+    const isLocal =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
-    const loadInitial = async () => {
+    const fetchState = async () => {
       try {
         const res = await fetch(`${SYNC_SERVER_URL}/api/state`);
         if (res.ok && active) {
@@ -130,30 +133,35 @@ export function App() {
         if (active) setIsSyncConnected(false);
       }
     };
-    loadInitial();
+    fetchState();
 
-    try {
-      evtSource = new EventSource(`${SYNC_SERVER_URL}/api/events`);
-      evtSource.addEventListener('state', (ev) => {
-        if (!active) return;
-        try {
-          const raw = JSON.parse((ev as MessageEvent).data);
-          applySyncedSnapshot(mapRawStateToAdmin(raw));
-          setIsSyncConnected(true);
-        } catch {
-          // ignore malformed payload
-        }
-      });
-      evtSource.onerror = () => {
+    if (isLocal) {
+      try {
+        evtSource = new EventSource(`${SYNC_SERVER_URL}/api/events`);
+        evtSource.addEventListener('state', (ev) => {
+          if (!active) return;
+          try {
+            const raw = JSON.parse((ev as MessageEvent).data);
+            applySyncedSnapshot(mapRawStateToAdmin(raw));
+            setIsSyncConnected(true);
+          } catch {
+            // ignore malformed payload
+          }
+        });
+        evtSource.onerror = () => {
+          if (active) setIsSyncConnected(false);
+        };
+      } catch {
         if (active) setIsSyncConnected(false);
-      };
-    } catch {
-      if (active) setIsSyncConnected(false);
+      }
+    } else {
+      pollTimer = window.setInterval(fetchState, 3500);
     }
 
     return () => {
       active = false;
       evtSource?.close();
+      if (pollTimer !== null) window.clearInterval(pollTimer);
     };
   }, [applySyncedSnapshot]);
 
