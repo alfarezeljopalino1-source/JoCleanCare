@@ -84,6 +84,9 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -159,14 +162,17 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Estimasi Luas Ruangan:',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.slate800,
+                const Expanded(
+                  child: Text(
+                    'Estimasi Luas Ruangan:',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.slate800,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
@@ -352,19 +358,23 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.bathtub_outlined, size: 20, color: Color(0xFF0F766E)),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'Termasuk Kamar Mandi Dalam',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.slate800,
+                  const Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.bathtub_outlined, size: 20, color: Color(0xFF0F766E)),
+                        SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'Termasuk Kamar Mandi Dalam',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slate800,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   Switch.adaptive(
                     value: _includeBathroom,
@@ -400,33 +410,42 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.insights_rounded, color: Color(0xFF5EEAD4), size: 18),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'ML LINEAR REGRESSION (OLS)',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF5EEAD4),
-                              letterSpacing: 0.5,
+                      const Flexible(
+                        child: Row(
+                          children: [
+                            Icon(Icons.insights_rounded, color: Color(0xFF5EEAD4), size: 18),
+                            SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'ML LINEAR REGRESSION (OLS)',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF5EEAD4),
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
+                          ],
                         ),
-                        child: Text(
-                          'R²: ${_confidenceScore}% • MAE ±${_mlPrediction.maeMinutes.toStringAsFixed(1)}m (${_mlPrediction.trainingSampleCount} data)',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'R²: ${_confidenceScore}% • MAE ±${_mlPrediction.maeMinutes.toStringAsFixed(1)}m (${_mlPrediction.trainingSampleCount} data)',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -436,41 +455,46 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Estimasi Waktu Kerja',
-                            style: TextStyle(fontSize: 12, color: Color(0xFFCCFBF1)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${(_calculatedDurationMinutes / 60).floor()} Jam ${_calculatedDurationMinutes % 60} Menit',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Estimasi Waktu Kerja',
+                              style: TextStyle(fontSize: 12, color: Color(0xFFCCFBF1)),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              '${(_calculatedDurationMinutes / 60).floor()} Jam ${_calculatedDurationMinutes % 60} Menit',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text(
-                            'Estimasi Biaya Transparan',
-                            style: TextStyle(fontSize: 12, color: Color(0xFFCCFBF1)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Rp ${_calculatedPrice.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'Estimasi Biaya Transparan',
+                              style: TextStyle(fontSize: 12, color: Color(0xFFCCFBF1)),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'Rp ${_calculatedPrice.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -478,13 +502,20 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '• Alokasi: $_recommendedCleaners Mitra Pro Cleaner',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFFE2E8F0)),
+                      Flexible(
+                        child: Text(
+                          '• Alokasi: $_recommendedCleaners Mitra Pro Cleaner',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFE2E8F0)),
+                        ),
                       ),
-                      Text(
-                        '• Estimasi Chemical: ~$_chemicalUsageMl ml',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFFE2E8F0)),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '• Estimasi Chemical: ~$_chemicalUsageMl ml',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFE2E8F0)),
+                        ),
                       ),
                     ],
                   ),
@@ -500,11 +531,14 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
               child: ElevatedButton(
                 onPressed: () {
                   final summary = '${_propertyTypes[_propertyTypeIndex]} (${_roomArea.toStringAsFixed(0)} m²)';
-                  widget.onApplyEstimate?.call(_calculatedPrice, _calculatedDurationMinutes, summary);
+                  final estPrice = _calculatedPrice;
+                  final estDur = _calculatedDurationMinutes;
+                  final messenger = ScaffoldMessenger.maybeOf(context);
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  widget.onApplyEstimate?.call(estPrice, estDur, summary);
+                  messenger?.showSnackBar(
                     SnackBar(
-                      content: Text('Estimasi diterapkan: $summary - Rp $_calculatedPrice'),
+                      content: Text('Estimasi diterapkan: $summary - Rp $estPrice'),
                       backgroundColor: const Color(0xFF0F766E),
                     ),
                   );
@@ -522,9 +556,13 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                   children: [
                     Icon(Icons.check_circle_outline_rounded, size: 18),
                     SizedBox(width: 8),
-                    Text(
-                      'Gunakan Estimasi Ini untuk Pemesanan',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    Flexible(
+                      child: Text(
+                        'Gunakan Estimasi Ini untuk Pemesanan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),

@@ -151,6 +151,9 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
     final active = _liveAiResult ?? _scenarios[_selectedScenario];
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -445,21 +448,27 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF0F766E)),
-                          const SizedBox(width: 6),
-                          Text(
-                            _aiProviderLabel != null ? 'DIAGNOSA AI ($_aiProviderLabel)' : 'HASIL DIAGNOSA',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F766E),
-                              letterSpacing: 0.5,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF0F766E)),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _aiProviderLabel != null ? 'DIAGNOSA AI ($_aiProviderLabel)' : 'HASIL DIAGNOSA',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F766E),
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         'Confidence: ${active['confidence']}%',
                         style: const TextStyle(
@@ -484,24 +493,27 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Rekomendasi Paket:', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
-                          const SizedBox(height: 2),
-                          Text(
-                            active['recommendedPackage'].toString(),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900),
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Rekomendasi Paket:', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
+                            const SizedBox(height: 2),
+                            Text(
+                              active['recommendedPackage'].toString(),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           const Text('Tarif Transparan:', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
                           const SizedBox(height: 2),
                           Text(
-                            'Rp ${(active['price'] as int).toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                            'Rp ${(active['price'] as num).round().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F766E)),
                           ),
                         ],
@@ -513,7 +525,13 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
                     children: [
                       const Icon(Icons.timer_outlined, size: 14, color: AppColors.slate400),
                       const SizedBox(width: 4),
-                      Text('Durasi: ${active['duration']}', style: const TextStyle(fontSize: 11.5, color: AppColors.slate600)),
+                      Flexible(
+                        child: Text(
+                          'Durasi: ${active['duration']}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.slate600),
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       const Icon(Icons.science_outlined, size: 14, color: AppColors.slate400),
                       const SizedBox(width: 4),
@@ -537,14 +555,14 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
-                  widget.onSelectService?.call(
-                    active['recommendedPackage'].toString(),
-                    active['price'] as int,
-                  );
+                  final pkg = active['recommendedPackage'].toString();
+                  final priceVal = (active['price'] as num).round();
+                  final messenger = ScaffoldMessenger.maybeOf(context);
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  widget.onSelectService?.call(pkg, priceVal);
+                  messenger?.showSnackBar(
                     SnackBar(
-                      content: Text('Paket rekomendasi dipilih: ${active['recommendedPackage']}'),
+                      content: Text('Paket rekomendasi dipilih: $pkg'),
                       backgroundColor: const Color(0xFF0F766E),
                     ),
                   );
@@ -562,9 +580,13 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
                   children: [
                     Icon(Icons.bolt_rounded, size: 18),
                     SizedBox(width: 6),
-                    Text(
-                      'Pesan Paket Rekomendasi AI Ini',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    Flexible(
+                      child: Text(
+                        'Pesan Paket Rekomendasi AI Ini',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),

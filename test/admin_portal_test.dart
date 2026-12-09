@@ -14,6 +14,9 @@ import 'package:jocleancare/presentation/screens/customer_auth_screen.dart';
 import 'package:jocleancare/presentation/screens/customer_home_screen.dart';
 import 'package:jocleancare/presentation/screens/live_chat_screen.dart';
 import 'package:jocleancare/presentation/screens/order_tracking_screen.dart';
+import 'package:jocleancare/presentation/widgets/ai_clean_scan_sheet.dart';
+import 'package:jocleancare/presentation/widgets/booking_customizer_sheet.dart';
+import 'package:jocleancare/presentation/widgets/smart_workload_estimator_sheet.dart';
 import 'package:jocleancare/services/admin_repository.dart';
 import 'package:jocleancare/services/auth_service.dart';
 import 'package:jocleancare/services/booking_service.dart';
@@ -369,6 +372,76 @@ void main() {
       expect(find.text('Transformasi Before-After Kamar'), findsNothing);
       expect(find.text('Alamat Tersimpan (Kos, Rumah)'), findsOneWidget);
       expect(find.text('Keluar dari Akun'), findsOneWidget);
+    });
+
+    testWidgets(
+        'AI CleanScan and SmartEstimator CTA buttons pop modal first and keep BookingCustomizerSheet open',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      repo.addServicePricing(
+        title: 'Deep Clean Kamar Mandi',
+        category: 'Spesialis Kerak',
+        basePrice: 65000,
+        priceUnit: 'per paket',
+        estimatedHours: 1.5,
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CustomerHomeScreen(
+            currentUserEmailOverride: 'userbiasa@gmail.com',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Tap AI CleanScan tile -> tap 'Pesan Paket Rekomendasi AI Ini'
+      final aiScanTile = find.text('AI CleanScan');
+      await tester.ensureVisible(aiScanTile);
+      await tester.tap(aiScanTile);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.byType(AiCleanScanSheet), findsOneWidget);
+      final aiOrderBtn = find.text('Pesan Paket Rekomendasi AI Ini');
+      await tester.ensureVisible(aiOrderBtn);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(aiOrderBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AiCleanScanSheet), findsNothing);
+      expect(find.byType(BookingCustomizerSheet), findsOneWidget);
+      expect(find.text('Langsung Pesan'), findsOneWidget);
+
+      // Dismiss BookingCustomizerSheet and verify SmartWorkloadEstimatorSheet CTA too
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BookingCustomizerSheet),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BookingCustomizerSheet), findsNothing);
+
+      final estTile = find.text('Kalkulator Estimasi');
+      await tester.ensureVisible(estTile);
+      await tester.tap(estTile);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SmartWorkloadEstimatorSheet), findsOneWidget);
+      final estOrderBtn = find.text('Gunakan Estimasi Ini untuk Pemesanan');
+      await tester.ensureVisible(estOrderBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(estOrderBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SmartWorkloadEstimatorSheet), findsNothing);
+      expect(find.byType(BookingCustomizerSheet), findsOneWidget);
+      expect(find.text('Langsung Pesan'), findsOneWidget);
     });
   });
 

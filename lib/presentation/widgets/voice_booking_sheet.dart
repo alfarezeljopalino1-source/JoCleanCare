@@ -90,6 +90,9 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -120,39 +123,43 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3E8FF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.mic_rounded,
-                        color: Color(0xFF9333EA),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Voice Booking AI',
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.slate900,
-                          ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3E8FF),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        Text(
-                          'Pesan bebersih instan cukup dengan bicara',
-                          style: TextStyle(fontSize: 11, color: AppColors.slate500),
+                        child: const Icon(
+                          Icons.mic_rounded,
+                          color: Color(0xFF9333EA),
+                          size: 20,
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Voice Booking AI',
+                              style: TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slate900,
+                              ),
+                            ),
+                            Text(
+                              'Pesan bebersih instan cukup dengan bicara',
+                              style: TextStyle(fontSize: 11, color: AppColors.slate500),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
@@ -271,15 +278,18 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
                       children: [
                         const Icon(Icons.auto_awesome, color: Color(0xFF0F766E), size: 16),
                         const SizedBox(width: 6),
-                        Text(
-                          _aiProviderLabel != null
-                              ? 'HASIL EKSTRAKSI AI ($_aiProviderLabel):'
-                              : 'HASIL EKSTRAKSI OTOMATIS NLP:',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F766E),
-                            letterSpacing: 0.5,
+                        Expanded(
+                          child: Text(
+                            _aiProviderLabel != null
+                                ? 'HASIL EKSTRAKSI AI ($_aiProviderLabel):'
+                                : 'HASIL EKSTRAKSI OTOMATIS NLP:',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F766E),
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                       ],
@@ -294,12 +304,16 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Estimasi Durasi: ${_parsedData['estimatedDuration']}',
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.slate600),
+                        Expanded(
+                          child: Text(
+                            'Estimasi Durasi: ${_parsedData['estimatedDuration']}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.slate600),
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          'Rp ${(_parsedData['estimatedPrice'] as int).toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                          'Rp ${(_parsedData['estimatedPrice'] as num).round().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -319,16 +333,16 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () {
-                    widget.onBookingExtracted?.call(
-                      _parsedData['address'],
-                      _parsedData['service'],
-                      _parsedData['time'],
-                      _parsedData['estimatedPrice'] as int,
-                    );
+                    final addr = _parsedData['address'].toString();
+                    final srv = _parsedData['service'].toString();
+                    final tm = _parsedData['time'].toString();
+                    final prc = (_parsedData['estimatedPrice'] as num).round();
+                    final messenger = ScaffoldMessenger.maybeOf(context);
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    widget.onBookingExtracted?.call(addr, srv, tm, prc);
+                    messenger?.showSnackBar(
                       const SnackBar(
-                        content: Text('Pesanan dari Voice Booking berhasil dibuat!'),
+                        content: Text('Pesanan dari Voice Booking siap dikonfirmasi!'),
                         backgroundColor: Color(0xFF0F766E),
                       ),
                     );
