@@ -62,4 +62,5 @@ pnpm-debug.log*
 .omp/
 jocleancare-sync-server/data/
 /vercel-app/
+~$*.docx
 

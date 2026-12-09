@@ -43,6 +43,7 @@ JoCleanCare/
    - Pengaturan hak akses via trigger `handle_new_auth_user()`, fungsi `is_admin()`, serta kebijakan RLS untuk peran `customer`, `mitra`, dan `admin`.
    - Autentikasi Email/Password & **Google OAuth PKCE** (`io.supabase.jocleancare://login-callback` di Android dan redirect web Vercel).
 3. **AI API (`gemini-3.5-flash-lite`)**
+   - Dapat diakses langsung melalui menu grid **Asisten AI, ML Estimator & B2B** pada Beranda Customer:
    - **AI CleanScan** (`lib/presentation/widgets/ai_clean_scan_sheet.dart`): menganalisis deskripsi kondisi ruangan/noda dan merekomendasikan chemical, estimasi durasi, serta paket layanan resmi.
    - **Voice Booking AI** (`lib/presentation/widgets/voice_booking_sheet.dart`): mengekstrak permintaan berbahasa Indonesia santai menjadi data pesanan terstruktur (alamat, layanan, jadwal, tarif).
 4. **Algoritma Machine Learning Asli**
