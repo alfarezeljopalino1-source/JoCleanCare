@@ -77,7 +77,7 @@ function parseJsonSafe(rawText) {
 }
 
 async function callGemini(prompt, apiKey) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: 'POST',
@@ -123,10 +123,14 @@ async function callOpenAiCompatible({ url, apiKey, model, providerLabel, prompt 
   return { provider: `${providerLabel} (${model})`, data: parseJsonSafe(text) };
 }
 
+function envTrim(name) {
+  return String(process.env[name] || '').trim();
+}
+
 export function getAiProviderStatus() {
-  if (process.env.GEMINI_API_KEY) return { configured: true, provider: 'gemini' };
-  if (process.env.GROQ_API_KEY) return { configured: true, provider: 'groq' };
-  if (process.env.OPENAI_API_KEY) return { configured: true, provider: 'openai' };
+  if (envTrim('GEMINI_API_KEY')) return { configured: true, provider: 'gemini' };
+  if (envTrim('GROQ_API_KEY')) return { configured: true, provider: 'groq' };
+  if (envTrim('OPENAI_API_KEY')) return { configured: true, provider: 'openai' };
   return { configured: false, provider: null };
 }
 
@@ -137,24 +141,27 @@ export async function runAiAnalysis({ mode = 'clean_scan', promptText = '', loca
   }
 
   const prompt = buildPrompt(mode, cleanInput, { location });
+  const geminiKey = envTrim('GEMINI_API_KEY');
+  const groqKey = envTrim('GROQ_API_KEY');
+  const openaiKey = envTrim('OPENAI_API_KEY');
 
-  if (process.env.GEMINI_API_KEY) {
-    return await callGemini(prompt, process.env.GEMINI_API_KEY);
+  if (geminiKey) {
+    return await callGemini(prompt, geminiKey);
   }
-  if (process.env.GROQ_API_KEY) {
+  if (groqKey) {
     return await callOpenAiCompatible({
       url: 'https://api.groq.com/openai/v1/chat/completions',
-      apiKey: process.env.GROQ_API_KEY,
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      apiKey: groqKey,
+      model: envTrim('GROQ_MODEL') || 'llama-3.3-70b-versatile',
       providerLabel: 'groq',
       prompt,
     });
   }
-  if (process.env.OPENAI_API_KEY) {
+  if (openaiKey) {
     return await callOpenAiCompatible({
       url: 'https://api.openai.com/v1/chat/completions',
-      apiKey: process.env.OPENAI_API_KEY,
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      apiKey: openaiKey,
+      model: envTrim('OPENAI_MODEL') || 'gpt-4o-mini',
       providerLabel: 'openai',
       prompt,
     });

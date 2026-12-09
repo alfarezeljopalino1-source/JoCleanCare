@@ -16,15 +16,18 @@ const UNASSIGNED_PLACEHOLDER = {
 let _cachedClient = null;
 
 export function hasSupabaseConfig() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(
+    String(process.env.SUPABASE_URL || '').trim() &&
+      String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+  );
 }
 
 export function getSupabaseAdmin() {
   if (!hasSupabaseConfig()) return null;
   if (!_cachedClient) {
     _cachedClient = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      String(process.env.SUPABASE_URL || '').trim(),
+      String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
   }

@@ -472,3 +472,13 @@ create policy "incidents_admin" on public.incidents for all using (public.is_adm
 
 drop policy if exists "audit_logs_admin" on public.audit_logs;
 create policy "audit_logs_admin" on public.audit_logs for select using (public.is_admin());
+
+-- ============================================================================
+-- EXPLICIT POSTGRES SCHEMA & TABLE PRIVILEGES (WAJIB UNTUK SERVICE_ROLE/AUTH)
+-- ============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select on public.services, public.vouchers, public.rewards, public.ml_training_orders, public.app_state_meta to anon, authenticated;
+grant select, insert, update on public.profiles, public.cleaners, public.orders, public.tickets, public.customers to authenticated;
+
