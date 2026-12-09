@@ -16,6 +16,8 @@ import 'checkout_payment_screen.dart';
 import '../../services/booking_service.dart';
 import '../widgets/jogja_aqi_weather_banner.dart';
 import '../widgets/smart_workload_estimator_sheet.dart';
+import '../widgets/ai_clean_scan_sheet.dart';
+import '../widgets/voice_booking_sheet.dart';
 import '../widgets/cleaner_verification_dialog.dart';
 import '../widgets/split_bill_sheet.dart';
 import 'juragan_kos_portal_screen.dart';
@@ -1180,12 +1182,163 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  void _openServiceByHint(String hint) {
+    final services = _repoServices;
+    if (services.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rekomendasi AI siap! Silakan pilih layanan saat katalog tersedia.'),
+          backgroundColor: Color(0xFF0F766E),
+        ),
+      );
+      return;
+    }
+    final lower = hint.toLowerCase();
+    final matched = services.firstWhere(
+      (s) {
+        final t = s.title.toLowerCase();
+        if (lower.contains('deep') && t.contains('deep')) return true;
+        if (lower.contains('pindah') && t.contains('pindah')) return true;
+        if (lower.contains('ac') && t.contains('ac')) return true;
+        if (lower.contains('setrika') && t.contains('setrika')) return true;
+        if ((lower.contains('kasur') || lower.contains('sofa') || lower.contains('tungau')) &&
+            t.contains('kasur')) return true;
+        if (lower.contains('rumah') && t.contains('rumah')) return true;
+        if (lower.contains('kos') && t.contains('kos')) return true;
+        return false;
+      },
+      orElse: () => services.first,
+    );
+    _openBookingSheet(matched);
+  }
+
+  Widget _buildToolTile(Map<String, dynamic> tool) {
+    final color = tool['color'] as Color;
+    return Expanded(
+      child: InkWell(
+        onTap: tool['action'] as VoidCallback,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: tool['bg'] as Color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      tool['icon'] as IconData,
+                      size: 16,
+                      color: color,
+                    ),
+                  ),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        tool['tag'] as String,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                tool['title'] as String,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                tool['subtitle'] as String,
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Color(0xFF64748B),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildInnovationQuickSection() {
     final tools = [
       {
+        'title': 'AI CleanScan',
+        'subtitle': 'Diagnosa noda via Gemini AI',
+        'tag': 'GEMINI AI',
+        'icon': Icons.document_scanner_rounded,
+        'color': const Color(0xFF0284C7),
+        'bg': const Color(0xFFE0F2FE),
+        'action': () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            constraints: const BoxConstraints(maxWidth: 480),
+            builder: (ctx) => AiCleanScanSheet(
+              onSelectService: (serviceName, _) => _openServiceByHint(serviceName),
+            ),
+          );
+        },
+      },
+      {
+        'title': 'Voice Booking AI',
+        'subtitle': 'Ekstrak pesan otomatis ke order',
+        'tag': 'NLP AI',
+        'icon': Icons.mic_rounded,
+        'color': const Color(0xFF7C3AED),
+        'bg': const Color(0xFFF3E8FF),
+        'action': () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            constraints: const BoxConstraints(maxWidth: 480),
+            builder: (ctx) => VoiceBookingSheet(
+              onBookingExtracted: (_, service, __, ___) => _openServiceByHint(service),
+            ),
+          );
+        },
+      },
+      {
         'title': 'Kalkulator Estimasi',
-        'subtitle': 'Hitung estimasi durasi & biaya',
-        'tag': 'ESTIMATOR',
+        'subtitle': 'Prediksi ML Regresi OLS',
+        'tag': 'ML OLS',
         'icon': Icons.calculate_outlined,
         'color': const Color(0xFF0F766E),
         'bg': const Color(0xFFCCFBF1),
@@ -1196,26 +1349,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             backgroundColor: Colors.transparent,
             constraints: const BoxConstraints(maxWidth: 480),
             builder: (ctx) => SmartWorkloadEstimatorSheet(
-              onApplyEstimate: (price, duration, summary) {
-                final services = _repoServices;
-                if (services.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Estimasi dihitung! Silakan pilih layanan saat Admin merilis katalog.'),
-                      backgroundColor: Color(0xFF0F766E),
-                    ),
-                  );
-                  return;
-                }
-                final lowerSummary = summary.toLowerCase();
-                final matched = services.firstWhere(
-                  (s) =>
-                      lowerSummary.contains('kos') &&
-                      s.title.toLowerCase().contains('kos'),
-                  orElse: () => services.first,
-                );
-                _openBookingSheet(matched);
-              },
+              onApplyEstimate: (_, __, summary) => _openServiceByHint(summary),
             ),
           );
         },
@@ -1257,11 +1391,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           children: [
             const Row(
               children: [
-                Icon(Icons.tune_rounded, size: 18, color: Color(0xFF0F766E)),
+                Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFF0F766E)),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Alat Bantu & Layanan B2B',
+                    'Asisten AI, ML Estimator & B2B',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1275,95 +1409,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Estimasi biaya & durasi kerja serta pemesanan properti kos',
+              'Diagnosa ruangan via Gemini AI, kalkulator ML Regresi & kontrak kos',
               style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                for (int i = 0; i < tools.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  Expanded(
-                    child: InkWell(
-                      onTap: tools[i]['action'] as VoidCallback,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: tools[i]['bg'] as Color,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Icon(
-                                    tools[i]['icon'] as IconData,
-                                    size: 16,
-                                    color: tools[i]['color'] as Color,
-                                  ),
-                                ),
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: (tools[i]['color'] as Color)
-                                          .withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      tools[i]['tag'] as String,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: tools[i]['color'] as Color,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              tools[i]['title'] as String,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              tools[i]['subtitle'] as String,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF64748B),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                _buildToolTile(tools[0]),
+                const SizedBox(width: 10),
+                _buildToolTile(tools[1]),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildToolTile(tools[2]),
+                const SizedBox(width: 10),
+                _buildToolTile(tools[3]),
               ],
             ),
           ],

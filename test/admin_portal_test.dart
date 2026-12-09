@@ -353,8 +353,8 @@ void main() {
       expect(find.text('Belum Ada Layanan Tersedia'), findsOneWidget);
       expect(find.text('Kalkulator Estimasi'), findsOneWidget);
       expect(find.text('Juragan Kos B2B'), findsOneWidget);
-      expect(find.text('AI CleanScan'), findsNothing);
-      expect(find.text('Voice Booking AI'), findsNothing);
+      expect(find.text('AI CleanScan'), findsOneWidget);
+      expect(find.text('Voice Booking AI'), findsOneWidget);
       expect(find.text('CleanStreak & Koin'), findsNothing);
       expect(find.text('Before-After Slider'), findsNothing);
       expect(find.text('Lolos Ibu Kos'), findsNothing);
