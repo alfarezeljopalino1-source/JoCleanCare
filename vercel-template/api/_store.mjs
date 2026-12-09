@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import { get as blobGet, put as blobPut } from '@vercel/blob';
+import { createTrainedModels, DEFAULT_ML_SAMPLES } from './_ml.mjs';
+import { hasSupabaseConfig, loadStateFromSupabase, saveStateToSupabase } from './_supabase.mjs';
 
 const ADMIN_EMAIL = 'alfarezeljopalino1@gmail.com';
 const PLATFORM_FEE_RATE = 0.15;
@@ -127,6 +129,16 @@ export function hasBlobStorage() {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
+export function getMlSamples() {
+  return Array.isArray(globalThis.__JCC_ML_SAMPLES__) && globalThis.__JCC_ML_SAMPLES__.length > 0
+    ? globalThis.__JCC_ML_SAMPLES__
+    : DEFAULT_ML_SAMPLES;
+}
+
+export function getStorageMode() {
+  return globalThis.__JCC_STORAGE_MODE__ || (hasBlobStorage() ? 'vercel-blob' : 'local-tmp');
+}
+
 export function getState() {
   if (!globalThis.__JCC_VERCEL_STATE__) {
     try {
@@ -152,10 +164,27 @@ function writeTmpBackup(state) {
 }
 
 export async function loadPersistentState() {
+  if (hasSupabaseConfig()) {
+    const sb = await loadStateFromSupabase(DEFAULT_SERVICES);
+    if (sb.ready && sb.state) {
+      globalThis.__JCC_STORAGE_MODE__ = 'supabase-postgres';
+      globalThis.__JCC_ML_SAMPLES__ = sb.mlSamples || DEFAULT_ML_SAMPLES;
+      const merged = mergeWithDefaults(sb.state);
+      globalThis.__JCC_VERCEL_STATE__ = merged;
+      writeTmpBackup(merged);
+      return merged;
+    }
+    if (sb.error) {
+      console.warn('[Supabase] Belum siap atau tabel belum dibuat, fallback sementara:', sb.error);
+    }
+  }
+
   if (!hasBlobStorage()) {
+    globalThis.__JCC_STORAGE_MODE__ = 'local-tmp';
     return getState();
   }
 
+  globalThis.__JCC_STORAGE_MODE__ = 'vercel-blob';
   try {
     const res = await blobGet(BLOB_PATH, { access: 'private', useCache: false });
     if (res && res.statusCode === 200 && res.stream) {
@@ -180,13 +209,26 @@ export async function loadPersistentState() {
   return initial;
 }
 
-export async function savePersistentState(nextState = getState(), { bumpVersion = true } = {}) {
+export async function savePersistentState(
+  nextState = getState(),
+  { bumpVersion = true, resetTables = false } = {}
+) {
   globalThis.__JCC_VERCEL_STATE__ = nextState;
   if (bumpVersion) {
     nextState.version = (Number(nextState.version) || 0) + 1;
     nextState.updatedAt = new Date().toISOString();
   }
   writeTmpBackup(nextState);
+
+  if (hasSupabaseConfig()) {
+    const ok = await saveStateToSupabase(nextState, {
+      resetTables,
+      mlSamples: getMlSamples(),
+    });
+    if (ok) {
+      globalThis.__JCC_STORAGE_MODE__ = 'supabase-postgres';
+    }
+  }
 
   if (hasBlobStorage()) {
     await blobPut(BLOB_PATH, JSON.stringify(nextState), {
@@ -425,22 +467,39 @@ export function applyAction(type, payload = {}) {
       const orderId = payload.orderId || `JCC-${Date.now().toString().slice(-5)}`;
       const cIdx = payload.cleanerId ? state.cleaners.findIndex((c) => c.profile?.id === payload.cleanerId) : -1;
       const cleanerProfile = cIdx >= 0 ? state.cleaners[cIdx].profile : UNASSIGNED_PLACEHOLDER;
+      const mlEngine = createTrainedModels(getMlSamples());
+      const serviceTitle = String(payload.serviceTitle || 'Layanan Kebersihan');
+      const totalPrice = Number(payload.totalPrice) || 0;
+      const mlDur = mlEngine.predictDuration({
+        areaM2: Number(payload.areaM2 || 20),
+        propertyTypeIndex: serviceTitle.toLowerCase().includes('rumah') ? 2 : 0,
+        stainLevelIndex: serviceTitle.toLowerCase().includes('deep') ? 2 : 1,
+        furnishingIndex: 1,
+        hasBathroom: true,
+      });
+      const mlRisk = mlEngine.predictCancelRisk({
+        leadTimeHours: Number(payload.leadTimeHours || 12),
+        priceIdr: totalPrice || 50000,
+        stainLevelIndex: serviceTitle.toLowerCase().includes('deep') ? 2 : 1,
+        isWeekend: Boolean(payload.isWeekend),
+      });
       state.orders.unshift({
         booking: {
           orderId,
-          serviceTitle: String(payload.serviceTitle || 'Layanan Kebersihan'),
+          serviceTitle,
           propertyLabel: String(payload.propertyLabel || 'Order Manual'),
           scheduleTime: String(payload.scheduleTime || 'Hari ini'),
           address: String(payload.address || 'DI Yogyakarta'),
           cleaner: cleanerProfile,
           status: cIdx >= 0 ? 'onTheWay' : 'confirmed',
-          totalPrice: Number(payload.totalPrice) || 0,
+          totalPrice,
           userId: payload.userId || null,
           createdAt: new Date().toISOString(),
           paymentMethod: String(payload.paymentMethod || 'QRIS Real-Time'),
         },
         customerName: String(payload.customerName || 'Pelanggan JoClean'),
         customerPhone: String(payload.customerPhone || '-'),
+        customerEmail: payload.customerEmail ? String(payload.customerEmail).toLowerCase() : '',
         zone: normalizeZoneKey(payload.zone),
         isAssigned: cIdx >= 0,
         isCancelled: false,
@@ -452,8 +511,11 @@ export function applyAction(type, payload = {}) {
         notes: payload.notes || null,
         discountCode: payload.discountCode || null,
         chatMessages: [],
+        mlPredictedDurationMin: mlDur.predictedMinutes,
+        mlCancelRiskScore: mlRisk.probability,
+        mlCancelRiskLabel: mlRisk.label,
       });
-      addAudit(state, 'MANUAL_ORDER_CREATED', orderId, `Order baru ${payload.customerName || 'Pelanggan'} dibuat.`);
+      addAudit(state, 'MANUAL_ORDER_CREATED', orderId, `Order baru ${payload.customerName || 'Pelanggan'} dibuat (Prediksi ML: ${mlDur.predictedMinutes}m, Risiko Batal: ${mlRisk.label}).`);
       persistState();
       return { ok: true, state };
     }
@@ -601,6 +663,29 @@ export function applyAction(type, payload = {}) {
       addAudit(state, 'CUSTOMER_STATUS_UPDATED', payload.uid, `Status customer diubah.`);
       persistState();
       return { ok: true, state };
+    }
+    case 'CREATE_TICKET': {
+      const id = payload.id || `TKT-${Math.floor(100 + Math.random() * 899)}`;
+      const mlEngine = createTrainedModels(getMlSamples());
+      const subject = String(payload.subject || 'Pertanyaan Pelanggan');
+      const initialText = String(payload.message || subject);
+      const cls = mlEngine.classifyTicket(`${subject} ${initialText}`);
+      const d = new Date();
+      const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      state.tickets.unshift({
+        id,
+        customerName: String(payload.customerName || 'Pelanggan JoClean'),
+        customerEmail: String(payload.customerEmail || '').toLowerCase(),
+        subject,
+        status: 'open',
+        mlCategory: cls.category,
+        mlConfidence: cls.confidence,
+        messages: [{ sender: 'customer', text: initialText, time: hhmm }],
+        updatedAt: nowWib(),
+      });
+      addAudit(state, 'SUPPORT_TICKET_CREATED', id, `Tiket "${subject}" diklasifikasikan ML Naive Bayes ke: ${cls.category} (${Math.round(cls.confidence * 100)}%).`);
+      persistState();
+      return { ok: true, classification: cls, state };
     }
     case 'REPLY_TICKET': {
       const idx = state.tickets.findIndex((t) => t.id === payload.ticketId);

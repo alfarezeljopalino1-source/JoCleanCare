@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import '../../services/ai_service.dart';
 
 class VoiceBookingSheet extends StatefulWidget {
   final Function(String address, String service, String time, int price)? onBookingExtracted;
@@ -13,12 +14,17 @@ class VoiceBookingSheet extends StatefulWidget {
 class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTickerProviderStateMixin {
   bool _isListening = false;
   bool _isExtracted = false;
+  String? _aiProviderLabel;
+  String? _aiErrorMsg;
+  final TextEditingController _promptController = TextEditingController(
+    text: 'Tolong bersihin kamar kos Pogung Baru Blok F no 8, kamar mandi berkerak sama pel lantai jam 2 siang ini',
+  );
 
   late AnimationController _pulseAnimCtrl;
 
-  String _transcription = 'Tekan tombol mikrofon di bawah dan sebutkan kebutuhan bebersih lu secara santai...';
+  String _transcription = 'Ketik atau rekam kebutuhan bebersih lu di bawah, AI API akan mengekstrak jadwal & layanan otomatis.';
 
-  final Map<String, dynamic> _parsedData = {
+  Map<String, dynamic> _parsedData = {
     'address': 'Kosan Pogung Baru Blok F No. 8, Sleman',
     'service': 'Deep Clean Kamar Mandi & Sapu/Pel Lantai',
     'time': 'Hari ini, 14:00 WIB',
@@ -37,34 +43,48 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
 
   @override
   void dispose() {
+    _promptController.dispose();
     _pulseAnimCtrl.dispose();
     super.dispose();
   }
 
-  void _toggleListening() async {
-    if (_isListening) {
-      setState(() {
-        _isListening = false;
-      });
+  Future<void> _toggleListening() async {
+    if (_isListening) return;
+    final input = _promptController.text.trim();
+    if (input.isEmpty) {
+      setState(() => _aiErrorMsg = 'Ketik kalimat permintaan pembersihan terlebih dahulu.');
       return;
     }
 
     setState(() {
       _isListening = true;
       _isExtracted = false;
-      _transcription = 'Mendengarkan suara lu... ("Bro tolong bersihin kamar kos Pogung Baru Blok F no 8, kamar mandi sama lantai jam 2 siang")';
+      _aiErrorMsg = null;
+      _transcription = 'Memproses permintaan melalui AI API: "$input"';
     });
 
-    // Simulate speech-to-text and AI extraction
-    await Future.delayed(const Duration(milliseconds: 2200));
+    final res = await AiService().extractBookingFromText(transcript: input);
+    if (!mounted) return;
 
-    if (mounted) {
-      setState(() {
-        _isListening = false;
+    setState(() {
+      _isListening = false;
+      if (res.ok && res.data.isNotEmpty) {
+        final d = res.data;
+        _parsedData = {
+          'address': (d['address'] ?? 'Sleman, DI Yogyakarta').toString(),
+          'service': (d['service'] ?? 'Pembersihan Kamar Kos').toString(),
+          'time': (d['time'] ?? 'Hari ini, 14:00 WIB').toString(),
+          'estimatedPrice': (d['estimatedPrice'] is num) ? (d['estimatedPrice'] as num).round() : 65000,
+          'estimatedDuration': (d['estimatedDuration'] ?? '1 Jam 30 Menit').toString(),
+        };
+        _aiProviderLabel = res.provider ?? 'AI API';
         _isExtracted = true;
-        _transcription = '"Bro tolong bersihin kamar kos Pogung Baru Blok F no 8, kamar mandi berkerak sama pel lantai ya jam 2 siang ini."';
-      });
-    }
+        _transcription = '"$input"';
+      } else {
+        _aiErrorMsg = res.error ?? 'AI API belum aktif.';
+        _isExtracted = false;
+      }
+    });
   }
 
   @override
@@ -177,14 +197,39 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
               ),
             ),
             const SizedBox(height: 12),
+            TextField(
+              controller: _promptController,
+              maxLines: 2,
+              style: const TextStyle(fontSize: 12.5),
+              decoration: InputDecoration(
+                labelText: 'Teks / Transkrip Permintaan Order',
+                hintText: 'Contoh: besok bersih kos di Jakal KM 6 jam 10 pagi',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
-              _isListening ? 'Sedang merekam suara... Tekan lagi untuk selesai' : 'Tekan untuk Mulai Bicara',
+              _isListening ? 'Menghubungi AI Booking Extractor...' : 'Tekan tombol di atas untuk Ekstrak lewat AI API',
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: _isListening ? const Color(0xFFDC2626) : AppColors.slate700,
               ),
             ),
+            if (_aiErrorMsg != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: Text(_aiErrorMsg!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C))),
+              ),
+            ],
             const SizedBox(height: 16),
 
             // Transcription speech bubble
@@ -222,13 +267,15 @@ class _VoiceBookingSheetState extends State<VoiceBookingSheet> with SingleTicker
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.auto_awesome, color: Color(0xFF0F766E), size: 16),
-                        SizedBox(width: 6),
+                        const Icon(Icons.auto_awesome, color: Color(0xFF0F766E), size: 16),
+                        const SizedBox(width: 6),
                         Text(
-                          'HASIL EKSTRAKSI OTOMATIS NLP:',
-                          style: TextStyle(
+                          _aiProviderLabel != null
+                              ? 'HASIL EKSTRAKSI AI ($_aiProviderLabel):'
+                              : 'HASIL EKSTRAKSI OTOMATIS NLP:',
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F766E),

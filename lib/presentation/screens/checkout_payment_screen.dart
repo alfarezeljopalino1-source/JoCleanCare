@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import '../../models/admin_models.dart';
 import '../../models/customer_models.dart';
 import 'order_tracking_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/admin_repository.dart';
+import '../../services/auth_service.dart';
 
 class CheckoutPaymentScreen extends StatefulWidget {
   final List<CartItem> items;
@@ -131,15 +131,10 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
         : widget.items.first.serviceTitle;
     final String addressStr = '${widget.activeAddress['label']}: ${widget.activeAddress['address']} (Patokan: ${widget.activeAddress['notes']})';
 
-    String? currentUserId;
-    String? firebaseEmail;
-    String? firebaseName;
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      currentUserId = user?.uid;
-      firebaseEmail = user?.email;
-      firebaseName = user?.displayName;
-    } catch (_) {}
+    final auth = AuthService();
+    final String? currentUserId = auth.currentUserId;
+    final String? firebaseEmail = auth.currentUserEmail;
+    final String? firebaseName = auth.currentUserDisplayName;
 
     final paymentMethodName = switch (_selectedPaymentMethod) {
       0 => 'QRIS Real-Time',

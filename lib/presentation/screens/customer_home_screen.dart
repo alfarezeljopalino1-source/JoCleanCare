@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_colors.dart';
@@ -123,17 +122,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadNotificationReadState() async {
     final prefs = await SharedPreferences.getInstance();
-    final user = _currentUser;
-    if (user == null) {
+    final uid = AuthService().currentUserId;
+    if (uid == null) {
       if (mounted) setState(() => _hasUnreadNotifications = false);
       return;
     }
 
-    final String readKey = 'has_read_notif_${user.uid}';
+    final String readKey = 'has_read_notif_$uid';
     final bool alreadyRead = prefs.getBool(readKey) ?? false;
 
     // Cek apakah dia akun baru terdaftar
-    final String newKey = 'is_new_user_${user.uid}';
+    final String newKey = 'is_new_user_$uid';
     final bool isBrandNewUser = prefs.getBool(newKey) ?? false;
 
     if (mounted) {
@@ -147,9 +146,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _markAdminMessageAsReadPermanently() async {
     final prefs = await SharedPreferences.getInstance();
-    final user = _currentUser;
-    if (user != null) {
-      final String adminReadKey = 'has_read_admin_msg_${user.uid}';
+    final uid = AuthService().currentUserId;
+    if (uid != null) {
+      final String adminReadKey = 'has_read_admin_msg_$uid';
       await prefs.setBool(adminReadKey, true);
     }
     if (mounted) {
@@ -161,10 +160,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _markNotificationAsReadPermanently() async {
     final prefs = await SharedPreferences.getInstance();
-    final user = _currentUser;
-    if (user != null) {
-      final String readKey = 'has_read_notif_${user.uid}';
-      final String newKey = 'is_new_user_${user.uid}';
+    final uid = AuthService().currentUserId;
+    if (uid != null) {
+      final String readKey = 'has_read_notif_$uid';
+      final String newKey = 'is_new_user_$uid';
       await prefs.setBool(readKey, true);
       // Hapus status user baru agar selamanya tidak muncul titik merah lagi
       await prefs.setBool(newKey, false);
@@ -383,16 +382,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
 
-  // Current logged in user helpers (aman saat mode offline/test)
-  User? get _currentUser => AuthService().currentUser;
-
+  // Current logged in user helpers (mendukung Supabase Auth, Firebase Auth, & mode lokal)
   String? get _currentUserEmail =>
-      widget.currentUserEmailOverride ?? _currentUser?.email;
+      widget.currentUserEmailOverride ?? AuthService().currentUserEmail;
 
   String get _userName {
-    final user = _currentUser;
-    if (user != null && user.displayName != null && user.displayName!.isNotEmpty) {
-      return user.displayName!;
+    final display = AuthService().currentUserDisplayName;
+    if (display != null && display.isNotEmpty) {
+      return display;
     }
     final dir = AdminRepository().findCustomerByEmail(_currentUserEmail);
     if (dir != null && dir.fullName.isNotEmpty) {
@@ -1375,12 +1372,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // ================= TAB 2: PESANAN / AKTIVITAS (REAL-TIME CLOUD FIRESTORE) =================
+  // ================= TAB 2: PESANAN / AKTIVITAS (REAL-TIME SUPABASE + CLOUD) =================
   Widget _buildOrdersTab() {
-    String? currentUserId;
-    try {
-      currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    } catch (_) {}
+    final String? currentUserId = AuthService().currentUserId;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),

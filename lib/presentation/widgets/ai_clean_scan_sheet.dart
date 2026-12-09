@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../services/ai_service.dart';
 
 class AiCleanScanSheet extends StatefulWidget {
   final Function(String serviceName, int price)? onSelectService;
@@ -15,6 +16,10 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
   int _selectedScenario = 0;
   bool _isAnalyzing = false;
   bool _analysisComplete = true;
+  String? _aiProviderLabel;
+  String? _aiStatusWarning;
+  Map<String, dynamic>? _liveAiResult;
+  final TextEditingController _customPromptController = TextEditingController();
 
   late AnimationController _scannerAnimCtrl;
 
@@ -84,30 +89,66 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
 
   @override
   void dispose() {
+    _customPromptController.dispose();
     _scannerAnimCtrl.dispose();
     super.dispose();
   }
 
-  void _runScan(int index) async {
+  Future<void> _runScan(int index, {String? customCondition}) async {
+    final preset = _scenarios[index];
+    final promptText = (customCondition != null && customCondition.trim().isNotEmpty)
+        ? customCondition.trim()
+        : '${preset['title']} - ${preset['detectedProblem']}';
+
     setState(() {
       _selectedScenario = index;
       _isAnalyzing = true;
       _analysisComplete = false;
+      _aiStatusWarning = null;
     });
 
-    await Future.delayed(const Duration(milliseconds: 1000));
+    final res = await AiService().analyzeRoomCondition(
+      description: promptText,
+      location: preset['location'].toString(),
+    );
 
-    if (mounted) {
-      setState(() {
-        _isAnalyzing = false;
-        _analysisComplete = true;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _isAnalyzing = false;
+      _analysisComplete = true;
+      if (res.ok && res.data.isNotEmpty) {
+        final d = res.data;
+        final rawTags = d['tags'];
+        final tagsList = rawTags is List
+            ? rawTags.map((e) => e.toString()).take(3).toList()
+            : List<String>.from(preset['tags'] as List);
+        _liveAiResult = {
+          'title': customCondition != null && customCondition.trim().isNotEmpty
+              ? 'Analisis Kondisi Kustom'
+              : preset['title'],
+          'location': preset['location'],
+          'icon': preset['icon'],
+          'detectedProblem': (d['detectedProblem'] ?? preset['detectedProblem']).toString(),
+          'confidence': (d['confidence'] is num) ? (d['confidence'] as num).toDouble() : preset['confidence'],
+          'stainScore': (d['stainScore'] ?? preset['stainScore']).toString(),
+          'chemicalRecommendation': (d['chemicalRecommendation'] ?? preset['chemicalRecommendation']).toString(),
+          'recommendedPackage': (d['recommendedPackage'] ?? preset['recommendedPackage']).toString(),
+          'duration': (d['durationText'] ?? preset['duration']).toString(),
+          'price': (d['price'] is num) ? (d['price'] as num).round() : preset['price'],
+          'tags': tagsList,
+        };
+        _aiProviderLabel = res.provider ?? 'AI API Aktif';
+      } else {
+        _liveAiResult = null;
+        _aiProviderLabel = null;
+        _aiStatusWarning = res.error ?? 'AI API belum aktif; menampilkan preset diagnosa dasar.';
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final active = _scenarios[_selectedScenario];
+    final active = _liveAiResult ?? _scenarios[_selectedScenario];
 
     return Container(
       decoration: const BoxDecoration(
@@ -224,6 +265,57 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
               ),
             ),
             const SizedBox(height: 14),
+
+            // Custom AI Diagnosis Input (Live AI API)
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _customPromptController,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (val) => _runScan(_selectedScenario, customCondition: val),
+                    style: const TextStyle(fontSize: 12.5),
+                    decoration: InputDecoration(
+                      hintText: 'Ceritakan kondisi ruangan/noda lu sendiri ke AI...',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _isAnalyzing
+                      ? null
+                      : () => _runScan(_selectedScenario, customCondition: _customPromptController.text),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0284C7),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    elevation: 0,
+                  ),
+                  child: const Text('Tanya AI', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+            if (_aiStatusWarning != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: Text(
+                  _aiStatusWarning!,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
 
             // Simulated Camera / Scanner Viewport
             Stack(
@@ -357,9 +449,9 @@ class _AiCleanScanSheetState extends State<AiCleanScanSheet> with SingleTickerPr
                         children: [
                           const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF0F766E)),
                           const SizedBox(width: 6),
-                          const Text(
-                            'HASIL DIAGNOSA AI',
-                            style: TextStyle(
+                          Text(
+                            _aiProviderLabel != null ? 'DIAGNOSA AI ($_aiProviderLabel)' : 'HASIL DIAGNOSA',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF0F766E),

@@ -1,13 +1,18 @@
 import {
   applyAction,
   createInitialState,
+  getMlSamples,
   getState,
+  getStorageMode,
   hasBlobStorage,
   loadPersistentState,
   parseBody,
   savePersistentState,
   setCors,
 } from './_store.mjs';
+import { getAiProviderStatus, runAiAnalysis } from './_ai.mjs';
+import { createTrainedModels } from './_ml.mjs';
+import { hasSupabaseConfig } from './_supabase.mjs';
 
 function resolveRoute(req) {
   const rawUrl = String(req.url || '/');
@@ -33,9 +38,14 @@ export default async function handler(req, res) {
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
     const state = await loadPersistentState();
+    const ml = createTrainedModels(getMlSamples());
     return res.status(200).json({
       ok: true,
-      persistent: hasBlobStorage(),
+      persistent: hasSupabaseConfig() || hasBlobStorage(),
+      storageMode: getStorageMode(),
+      supabaseConfigured: hasSupabaseConfig(),
+      aiProvider: getAiProviderStatus(),
+      mlMetrics: ml.metrics,
       version: state.version,
       updatedAt: state.updatedAt,
       counts: {
@@ -103,11 +113,62 @@ export default async function handler(req, res) {
         Number(current.version) !== prevVersion ||
         String(current.updatedAt || '') !== prevUpdatedAt;
       if (result.ok !== false && changed) {
-        await savePersistentState(current, { bumpVersion: false });
+        await savePersistentState(current, {
+          bumpVersion: false,
+          resetTables: body.type === 'RESET_ALL',
+        });
       }
       return res.status(result.ok === false ? 400 : 200).json(result);
     } catch (e) {
       return res.status(400).json({ ok: false, error: String(e.message || e) });
+    }
+  }
+
+  if (route === 'ml') {
+    await loadPersistentState();
+    const engine = createTrainedModels(getMlSamples());
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, metrics: engine.metrics });
+    }
+    if (req.method === 'POST') {
+      try {
+        const body = await parseBody(req);
+        const task = String(body.task || 'predict_duration');
+        if (task === 'predict_duration') {
+          return res.status(200).json({ ok: true, result: engine.predictDuration(body.input || body) });
+        }
+        if (task === 'predict_cancel_risk') {
+          return res.status(200).json({ ok: true, result: engine.predictCancelRisk(body.input || body) });
+        }
+        if (task === 'classify_ticket') {
+          return res.status(200).json({ ok: true, result: engine.classifyTicket(body.text || '') });
+        }
+        return res.status(400).json({ ok: false, error: `Unknown ML task: ${task}` });
+      } catch (e) {
+        return res.status(400).json({ ok: false, error: String(e.message || e) });
+      }
+    }
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  if (route === 'ai') {
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, ...getAiProviderStatus() });
+    }
+    if (req.method !== 'POST') {
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+    try {
+      const body = await parseBody(req);
+      const output = await runAiAnalysis({
+        mode: body.mode || 'clean_scan',
+        promptText: body.prompt || body.text || body.description || '',
+        location: body.location || '',
+      });
+      return res.status(200).json({ ok: true, ...output });
+    } catch (e) {
+      const status = Number(e?.statusCode) || 500;
+      return res.status(status).json({ ok: false, error: String(e.message || e) });
     }
   }
 

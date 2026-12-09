@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../widgets/joclean_logo.dart';
@@ -68,15 +66,10 @@ class _AppSplashScreenState extends State<AppSplashScreen>
 
   Future<void> _startNavigationSequence() async {
     final startTime = DateTime.now();
-    // Cek status sesi login pengguna saat ini (aman jika Firebase belum diinisialisasi)
-    User? currentUser;
-    try {
-      if (Firebase.apps.isNotEmpty) {
-        currentUser = FirebaseAuth.instance.currentUser;
-      }
-    } catch (e) {
-      debugPrint('Firebase check bypass: $e');
-    }
+    final auth = AuthService();
+    final String? sessionUid = auth.currentUserId;
+    final String? sessionEmail = auth.currentUserEmail;
+
     final elapsed = DateTime.now().difference(startTime).inMilliseconds;
     const minSplashDuration = 1800;
     if (elapsed < minSplashDuration) {
@@ -90,9 +83,9 @@ class _AppSplashScreenState extends State<AppSplashScreen>
     // 2. Role cleaner (didaftarkan Admin) -> Portal Pekerja
     // 3. Lainnya -> Portal Customer
     Widget destination = const CustomerAuthScreen();
-    if (currentUser != null) {
+    if (sessionUid != null && sessionUid.isNotEmpty) {
       await AdminRepository().ensureLoaded();
-      final email = currentUser.email;
+      final email = sessionEmail;
       if (AuthService.isAdminEmail(email)) {
         destination = const AdminPortalScreen();
       } else if (AuthService.isCleanerEmail(email)) {
@@ -101,8 +94,8 @@ class _AppSplashScreenState extends State<AppSplashScreen>
         destination = const CustomerHomeScreen();
       }
       try {
-        final profile = await AuthService()
-            .getUserProfile(currentUser.uid, fallbackEmail: email)
+        final profile = await auth
+            .getUserProfile(sessionUid, fallbackEmail: email)
             .timeout(const Duration(seconds: 2));
         final effectiveEmail =
             profile.email.isNotEmpty ? profile.email : email;

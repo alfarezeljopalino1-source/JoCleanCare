@@ -1,6 +1,7 @@
-import 'package:firebase_core/firebase_core.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../../core/theme/app_colors.dart';
 import '../../models/admin_models.dart';
 import '../../models/app_user_model.dart';
@@ -56,6 +57,8 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   String? _infoMessage;
+  StreamSubscription<sb.AuthState>? _supabaseAuthSub;
+  bool _navigatedByStream = false;
 
   static const List<String> _partnerSpecializations = [
     'Mitra General & Deep Clean',
@@ -65,7 +68,27 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _supabaseAuthSub = _authService.supabaseAuthStateChanges.listen((state) async {
+      if (_navigatedByStream || _isLoading) return;
+      if (state.event == sb.AuthChangeEvent.signedIn && state.session != null) {
+        _navigatedByStream = true;
+        final user = await _authService.getCurrentAppUser();
+        if (!mounted || user == null) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _destinationForUser(role: user.role, email: user.email),
+          ),
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _supabaseAuthSub?.cancel();
     _identifierController.dispose();
     _phoneController.dispose();
     _fullNameController.dispose();
@@ -337,7 +360,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
         MaterialPageRoute(
           builder: (_) => CleanerPartnerModeScreen(
             currentUserEmailOverride:
-                Firebase.apps.isEmpty ? partner.email : null,
+                !_authService.hasActiveCloudSession ? partner.email : null,
           ),
         ),
       );
@@ -484,7 +507,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
     required UserRole role,
     required String? email,
   }) {
-    final offlineEmailOverride = Firebase.apps.isEmpty ? email : null;
+    final offlineEmailOverride = !_authService.hasActiveCloudSession ? email : null;
     if (role == UserRole.admin && AuthService.isAdminEmail(email)) {
       return AdminPortalScreen(currentUserEmailOverride: offlineEmailOverride);
     }

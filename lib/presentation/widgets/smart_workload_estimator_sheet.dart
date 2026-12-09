@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../ml/joclean_ml_engine.dart';
 
 class SmartWorkloadEstimatorSheet extends StatefulWidget {
   final Function(int estimatedPrice, int durationMinutes, String summary)? onApplyEstimate;
@@ -40,27 +41,16 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
     'Padat Furnitur',
   ];
 
-  // Algoritma Heuristik & Regresi Beban Kerja
-  int get _calculatedDurationMinutes {
-    // Base time per m2: 2.5 minutes / m2
-    double baseMinutes = _roomArea * 2.5;
+  // Model Machine Learning: Multiple Linear Regression (OLS Normal Equation)
+  DurationPredictionResult get _mlPrediction => JoCleanMlEngine.instance.predictDuration(
+        areaM2: _roomArea,
+        propertyTypeIndex: _propertyTypeIndex,
+        stainLevelIndex: _stainLevelIndex,
+        furnishingIndex: _furnishingIndex,
+        includeBathroom: _includeBathroom,
+      );
 
-    // Multiplier tingkat kekotoran
-    double stainMultiplier = _stainLevelIndex == 0
-        ? 0.9
-        : (_stainLevelIndex == 1 ? 1.15 : 1.55);
-
-    // Furnishing addition
-    double furnishAdd = _furnishingIndex == 0
-        ? -10.0
-        : (_furnishingIndex == 1 ? 0.0 : 20.0);
-
-    // Kamar mandi addition
-    double bathroomAdd = _includeBathroom ? 35.0 : 0.0;
-
-    double total = (baseMinutes * stainMultiplier) + furnishAdd + bathroomAdd;
-    return total.round().clamp(45, 360);
-  }
+  int get _calculatedDurationMinutes => _mlPrediction.predictedMinutes;
 
   int get _calculatedPrice {
     // Base fee: Rp 30.000
@@ -81,12 +71,7 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
     return ((total / 5000).ceil()) * 5000;
   }
 
-  double get _confidenceScore {
-    // Model predictive confidence score
-    if (_roomArea <= 30) return 96.4;
-    if (_roomArea <= 60) return 93.8;
-    return 91.2;
-  }
+  double get _confidenceScore => double.parse((_mlPrediction.rSquared * 100).toStringAsFixed(1));
 
   int get _recommendedCleaners {
     return _roomArea > 50 || _calculatedDurationMinutes > 180 ? 2 : 1;
@@ -420,7 +405,7 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                           const Icon(Icons.insights_rounded, color: Color(0xFF5EEAD4), size: 18),
                           const SizedBox(width: 6),
                           const Text(
-                            'PREDIKSI ANALITIK',
+                            'ML LINEAR REGRESSION (OLS)',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -437,9 +422,9 @@ class _SmartWorkloadEstimatorSheetState extends State<SmartWorkloadEstimatorShee
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'Akurasi: $_confidenceScore%',
+                          'R²: ${_confidenceScore}% • MAE ±${_mlPrediction.maeMinutes.toStringAsFixed(1)}m (${_mlPrediction.trainingSampleCount} data)',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
